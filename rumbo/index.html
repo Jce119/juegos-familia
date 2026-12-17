@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23e4572e%27/%3E%3Crect x=%2716%27 y=%2716%27 width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2725%27 cy=%2725%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2739%27 cy=%2739%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f4c5c">
+<title>Rumbo y Fortuna</title>
+<meta name="claude:search" content="Rumbo y Fortuna es un juego de tablero por turnos para 2 a 4 jugadores en el mismo dispositivo, con rivales automáticos opcionales. Se tira un dado, se navega alrededor de un archipiélago, se compran y mejoran puertos y se cobran peajes; gana quien más fortuna reúna al acabar las rondas. Tablero marino en azules y arena. Juego de mesa familiar de dados y propiedades.">
+<style>
+:root{--sea:#0f4c5c;--sea2:#16697a;--foam:#bfe6ee;--sand:#fff6e3;--sand2:#f0e0bd;--ink:#17323b;--soft:#5d7780;--coral:#e4572e;
+ --c:min(calc((100vw - 12px)/6),calc((100vh - 142px)/8),96px)}
+@supports (height:100dvh){:root{--c:min(calc((100vw - 12px)/6),calc((100dvh - 142px)/8),96px)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--sea);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+input{font:inherit;-webkit-user-select:text;user-select:text}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 6px 6px;gap:5px}
+#app>*{width:calc(var(--c)*6);flex:none}
+
+.top{display:flex;align-items:center;gap:8px;height:34px;color:#fff}
+.back{color:var(--foam);text-decoration:none;font-size:14px}
+.top h1{flex:1;margin:0;font-size:18px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#round{font-size:13px;font-weight:700;color:var(--foam);white-space:nowrap}
+#newBtn{background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:6px 9px;font-size:12.5px;font-weight:700}
+
+#board{display:grid;grid-template-columns:repeat(6,var(--c));grid-template-rows:repeat(8,var(--c));background:linear-gradient(160deg,#9bd7e3,#6fc0d2);border-radius:12px;position:relative}
+.sp{position:relative;margin:1.5px;border-radius:7px;background:var(--sand);display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;text-align:center;line-height:1.05}
+.sp .band{width:100%;height:16%;flex:none}
+.sp .nm{font-size:calc(var(--c)*.165);font-weight:700;padding:0 2px}
+.sp .pr{font-size:calc(var(--c)*.17);font-weight:800;color:var(--soft);padding-bottom:6%;font-variant-numeric:tabular-nums}
+.sp .pr.own{letter-spacing:1px}
+.sp.special{justify-content:center;gap:4%;background:var(--sand2)}
+.sp.special .e{font-size:calc(var(--c)*.36);line-height:1}
+.sp.special .nm{font-size:calc(var(--c)*.15)}
+.sp.here{outline:3px solid #fff;outline-offset:-3px}
+.tk{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;pointer-events:none}
+.tok{width:calc(var(--c)*.42);height:calc(var(--c)*.42);border-radius:50%;background:#fff;border:3px solid;display:flex;align-items:center;justify-content:center;font-size:calc(var(--c)*.22);line-height:1;margin:0 calc(var(--c)*-.06);box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.tok.hop{animation:hop .22s}
+@keyframes hop{50%{transform:translateY(-30%) scale(1.15)}}
+
+#center{grid-column:2/6;grid-row:2/8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px;text-align:center}
+#turn{font-weight:800;font-size:15px;color:#0b3945;display:flex;align-items:center;gap:6px}
+.die{width:calc(var(--c)*1.1);height:calc(var(--c)*1.1);background:#fff;border-radius:18%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11%;box-shadow:0 4px 0 #4f9fb0}
+.die i{border-radius:50%;background:#12404d;margin:13%;visibility:hidden}
+.die i.on{visibility:visible}
+.die.rolling{animation:roll .14s infinite}
+@keyframes roll{50%{transform:rotate(12deg) scale(1.06)}}
+#log{font-size:11.5px;color:#1d5666;min-height:2.3em;line-height:1.15}
+#msg{font-size:13.5px;font-weight:700;color:#0b3945;line-height:1.2;min-height:3.6em;display:flex;align-items:center}
+#acts{display:flex;gap:6px;width:100%;min-height:40px}
+#acts button{flex:1;padding:10px 4px;border-radius:11px;background:#fff;font-weight:800;font-size:13.5px;box-shadow:0 3px 0 #4f9fb0}
+#acts button.pri{background:var(--coral);color:#fff;box-shadow:0 3px 0 #a8391a}
+#acts button:active{transform:translateY(2px);box-shadow:none}
+
+#players{display:flex;gap:5px;height:56px}
+.pl{flex:1;min-width:0;overflow:hidden;background:rgba(255,255,255,.1);border-radius:11px;padding:5px 6px;color:#fff;border:2px solid transparent;display:flex;flex-direction:column;justify-content:center}
+.pl.on{background:#fff;color:var(--ink)}
+.pl .n{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .m{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl .m small{font-weight:600;opacity:.75;font-size:11px}
+
+.overlay{position:fixed;inset:0;background:rgba(9,45,55,.92);z-index:30;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.sheet{background:var(--sand);border-radius:20px;padding:18px;width:min(420px,100%)}
+.sheet h2{margin:0 0 2px;font-size:24px;letter-spacing:-.4px}
+.sheet h2 span{color:var(--coral)}
+.sheet p{margin:0 0 12px;color:var(--soft);font-size:13.5px;line-height:1.3}
+.lbl{font-size:12px;font-weight:800;color:var(--soft);margin:10px 0 5px;text-transform:uppercase;letter-spacing:.4px}
+.seg{display:flex;gap:5px}
+.seg button{flex:1;padding:10px 4px;border-radius:10px;background:var(--sand2);font-weight:800;font-size:14px}
+.seg button.on{background:var(--sea2);color:#fff}
+.prow{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.prow .tok{flex:none;width:36px;height:36px;font-size:18px;margin:0;box-shadow:none}
+.prow input{flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:2px solid var(--sand2);background:#fff;color:var(--ink);font-weight:700}
+.prow button{padding:9px 10px;border-radius:10px;background:var(--sand2);font-weight:800;font-size:12.5px;width:86px}
+.prow button.cpu{background:var(--ink);color:#fff}
+.big{width:100%;margin-top:14px;padding:14px;border-radius:13px;background:var(--coral);color:#fff;font-weight:800;font-size:16px}
+.rank{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#fff;border-radius:11px;margin-bottom:6px;font-weight:800}
+.rank .pos{width:22px;text-align:center}
+.rank .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank small{display:block;font-weight:600;color:var(--soft);font-size:11.5px}
+details{margin-top:10px;font-size:13px;color:var(--soft)}
+details summary{font-weight:800;color:var(--ink)}
+details li{margin:3px 0}
+details ul{margin:6px 0 0;padding-left:18px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><a class="back" href="../index.html">‹ Juegos</a><h1>Rumbo y Fortuna</h1><span id="round"></span><button id="newBtn">Nueva</button></div>
+  <div id="board">
+    <div id="center">
+      <div id="turn"></div>
+      <div class="die" id="die"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="log"></div>
+      <div id="msg"></div>
+      <div id="acts"></div>
+    </div>
+  </div>
+  <div id="players"></div>
+</div>
+
+<div class="overlay" id="setup" hidden>
+  <div class="sheet">
+    <h2>Rumbo <span>y Fortuna</span></h2>
+    <p>Navegad por el archipiélago, comprad puertos y cobrad peaje a quien atraque en ellos. Gana quien más fortuna tenga al terminar las rondas.</p>
+    <div class="lbl">Jugadores</div>
+    <div class="seg" id="segN"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
+    <div class="lbl">Quién juega</div>
+    <div id="prows"></div>
+    <div class="lbl">Duración</div>
+    <div class="seg" id="segR"><button data-r="8">Corta · 8</button><button data-r="12">Normal · 12</button><button data-r="16">Larga · 16</button></div>
+    <button class="big" id="go">Zarpar</button>
+    <details>
+      <summary>Cómo se juega</summary>
+      <ul>
+        <li>En tu turno tiras el dado y avanzas. Todos pasan el mismo dispositivo.</li>
+        <li>Puerto libre: puedes comprarlo. Puerto tuyo: puedes mejorarlo (almacén, mercado, faro) y sube el peaje.</li>
+        <li>Puerto de otro: pagas peaje. Con los tres puertos de un mismo mar, el peaje es doble.</li>
+        <li>Cada vuelta completa por Puerto Base da 120 monedas.</li>
+        <li>Si no puedes pagar, vendes puertos a mitad de valor. Nadie queda eliminado.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<div class="overlay" id="end" hidden>
+  <div class="sheet">
+    <h2 id="endTitle"></h2>
+    <p>Fortuna final: monedas más el valor de puertos y mejoras.</p>
+    <div id="ranking"></div>
+    <button class="big" id="again">Otra partida</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+const SEAS=[{n:'Mar Turquesa',col:'#19b3a6'},{n:'Mar Esmeralda',col:'#3fa35b'},{n:'Mar Dorado',col:'#e0a11b'},{n:'Mar Rosa',col:'#e8668f'},{n:'Mar Violeta',col:'#8a63d2'}];
+const P=(name,sea,price)=>({t:'port',name,sea,price});
+const T=()=>({t:'tesoro',name:'Tesoro',e:'💎'});
+const SP=[
+ {t:'base',name:'Puerto Base',e:'⚓'},
+ P('Cala Mandarina',0,60),P('Puerto Colibrí',0,70),T(),P('Bahía Coral',0,80),
+ {t:'isla',name:'Isla Desierta',e:'🏝️'},
+ P('Isla Helecho',1,100),P('Punta Jade',1,110),
+ {t:'aduana',name:'Aduana',e:'🛃'},T(),
+ P('Cabo Menta',1,120),P('Puerto Girasol',2,140),
+ {t:'feria',name:'Feria',e:'🎪'},
+ P('Cala Miel',2,150),P('Bahía Ámbar',2,160),T(),P('Isla Flamenco',3,180),
+ {t:'tormenta',name:'Tormenta',e:'⛈️'},
+ P('Puerto Hibisco',3,190),P('Cala Fresa',3,200),P('Cabo Lavanda',4,220),T(),
+ P('Puerto Amatista',4,240),P('Isla Mora',4,260)
+];
+const NSP=SP.length, START=600, PASS=120;
+const LV=['Muelle','Almacén','Mercado','Faro'];
+const TOK=['⛵','🐙','🦜','🐢'], COL=['#e4572e','#2e7fd9','#2f9e62','#8a4fc7'];
+const upg=sp=>Math.round(sp.price*.5);
+// Casilla i -> [fila, columna] sobre el borde de una rejilla de 6 x 8
+function rc(i){ if(i<=5) return [1,i+1]; if(i<=12) return [i-4,6]; if(i<=17) return [8,18-i]; return [25-i,1]; }
+
+// --- Estado ---
+const KEY='rumbo-y-fortuna-v1';
+let S=null, GEN=0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function clearSave(){try{localStorage.removeItem(KEY);}catch(e){}}
+function load(){
+  try{
+    const r=JSON.parse(localStorage.getItem(KEY));
+    if(r&&r.v===1&&Array.isArray(r.players)&&r.players.length>=2&&Array.isArray(r.owner)&&r.owner.length===NSP) return r;
+  }catch(e){}
+  return null;
+}
+
+const ownsSea=(pi,sea)=>SP.every((sp,i)=>sp.t!=='port'||sp.sea!==sea||S.owner[i]===pi);
+const toll=i=>{const sp=SP[i];return Math.round(sp.price*.2*(1+S.lvl[i]))*(ownsSea(S.owner[i],sp.sea)?2:1);};
+const ports=pi=>SP.map((sp,i)=>i).filter(i=>S.owner[i]===pi);
+const wealth=pi=>S.players[pi].coins+ports(pi).reduce((s,i)=>s+SP[i].price+S.lvl[i]*upg(SP[i]),0);
+
+// Paga 'amount' al jugador 'to' (o a la banca si to es null). Si no llega, vende puertos a mitad de valor.
+function pay(pi,amount,to){
+  const p=S.players[pi], sold=[];
+  if(p.coins<amount){
+    const mine=ports(pi).sort((a,b)=>SP[a].price-SP[b].price);
+    for(const i of mine){
+      if(p.coins>=amount) break;
+      p.coins+=Math.round((SP[i].price+S.lvl[i]*upg(SP[i]))/2);
+      S.owner[i]=-1; S.lvl[i]=0; sold.push(SP[i].name);
+    }
+  }
+  const paid=Math.min(p.coins,amount);
+  p.coins-=paid; if(to!=null) S.players[to].coins+=paid;
+  return {paid,sold};
+}
+
+// --- Tablero ---
+const board=$('#board'), cellEls=[];
+SP.forEach((sp,i)=>{
+  const d=document.createElement('div'); const [r,c]=rc(i);
+  d.className='sp'+(sp.t==='port'?'':' special'); d.style.gridRow=r; d.style.gridColumn=c;
+  if(sp.t==='port') d.innerHTML=`<i class="band" style="background:${SEAS[sp.sea].col}"></i><span class="nm">${sp.name}</span><span class="pr"></span>`;
+  else d.innerHTML=`<span class="e">${sp.e}</span><span class="nm">${sp.name}</span>`;
+  const tk=document.createElement('div'); tk.className='tk'; d.appendChild(tk);
+  d.onclick=()=>info(i);
+  board.appendChild(d); cellEls.push(d);
+});
+
+function renderCells(){
+  SP.forEach((sp,i)=>{
+    if(sp.t!=='port') return;
+    const d=cellEls[i], o=S.owner[i], pr=d.querySelector('.pr');
+    if(o>=0){
+      d.style.background=COL[o]+'3d'; d.style.boxShadow='inset 0 0 0 2.5px '+COL[o];
+      pr.className='pr own'; pr.style.color=COL[o];
+      pr.textContent=TOK[S.players[o].tok]+'●'.repeat(S.lvl[i]);
+    }else{
+      d.style.background=''; d.style.boxShadow=''; pr.className='pr'; pr.style.color=''; pr.textContent=sp.price;
+    }
+  });
+}
+function renderTokens(hop){
+  cellEls.forEach(d=>{d.querySelector('.tk').innerHTML='';d.classList.remove('here');});
+  S.players.forEach((p,pi)=>{
+    const t=document.createElement('span'); t.className='tok'+(hop===pi?' hop':'');
+    t.style.borderColor=COL[pi]; t.textContent=TOK[p.tok];
+    cellEls[p.pos].querySelector('.tk').appendChild(t);
+  });
+  if(S.turn<S.players.length) cellEls[S.players[S.turn].pos].classList.add('here');
+}
+function renderPlayers(){
+  const box=$('#players'); box.innerHTML='';
+  S.players.forEach((p,pi)=>{
+    const d=document.createElement('div'); d.className='pl'+(pi===S.turn?' on':''); d.style.borderColor=COL[pi];
+    const n=document.createElement('div'); n.className='n'; n.textContent=(p.skip?'⛈️':TOK[p.tok])+' '+p.name;
+    const m=document.createElement('div'); m.className='m';
+    m.innerHTML=p.coins+' <small>· ⚓ '+ports(pi).length+'</small>';
+    d.appendChild(n); d.appendChild(m); box.appendChild(d);
+  });
+  $('#round').textContent='Ronda '+Math.min(S.round,S.maxRounds)+'/'+S.maxRounds;
+}
+function renderAll(){renderCells();renderTokens();renderPlayers();}
+
+const FACES={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function face(n){$('#die').querySelectorAll('i').forEach((el,k)=>el.classList.toggle('on',FACES[n].includes(k)));}
+async function rollDie(){
+  const die=$('#die'); die.classList.add('rolling');
+  for(let k=0;k<9;k++){face(1+Math.floor(Math.random()*6));await sleep(70);}
+  const n=1+Math.floor(Math.random()*6); face(n); die.classList.remove('rolling');
+  await sleep(250); return n;
+}
+
+function setTurn(p,pi){
+  const t=$('#turn'); t.innerHTML='';
+  const k=document.createElement('span'); k.className='tok'; k.style.cssText='width:26px;height:26px;font-size:14px;margin:0;border-color:'+COL[pi];
+  k.textContent=TOK[p.tok];
+  const n=document.createElement('span'); n.textContent=p.name+(p.cpu?' (automático)':'');
+  t.appendChild(k); t.appendChild(n);
+}
+const log=txt=>{$('#log').textContent=txt;};
+// Muestra un mensaje y espera la elección. Los jugadores automáticos responden solos.
+function ask(p,msg,opts,cpuChoice){
+  $('#msg').textContent=msg;
+  const box=$('#acts'); box.innerHTML='';
+  if(p&&p.cpu) return sleep(1150).then(()=>cpuChoice);
+  return new Promise(res=>{
+    opts.forEach(([label,val,cls])=>{
+      const b=document.createElement('button'); b.textContent=label; if(cls) b.className=cls;
+      b.onclick=()=>{box.innerHTML='';res(val);};
+      box.appendChild(b);
+    });
+  });
+}
+function info(i){
+  if(!S) return;
+  const sp=SP[i];
+  if(sp.t==='port'){
+    const o=S.owner[i];
+    log(sp.name+' · '+SEAS[sp.sea].n+' · '+(o<0?'libre, cuesta '+sp.price+', peaje '+Math.round(sp.price*.2)
+      :'de '+S.players[o].name+' ('+LV[S.lvl[i]]+'), peaje '+toll(i)));
+  }else{
+    log({base:'Puerto Base: +'+PASS+' cada vez que pasas.',tesoro:'Tesoro: sacas una carta de sorpresa.',isla:'Isla Desierta: descansas, no pasa nada.',
+      aduana:'Aduana: pagas 40.',feria:'Feria: ganas 80.',tormenta:'Tormenta: pierdes el siguiente turno.'}[sp.t]);
+  }
+}
+
+// --- Turnos ---
+async function move(pi,steps,gen){
+  const p=S.players[pi]; let passed=false;
+  for(let k=0;k<steps;k++){
+    p.pos=(p.pos+1)%NSP;
+    if(p.pos===0){p.coins+=PASS;passed=true;}
+    renderTokens(pi); renderPlayers();
+    await sleep(240);
+    if(gen!==GEN) return false;
+  }
+  return passed;
+}
+
+const CARDS=[
+ {txt:'Encuentras un cofre enterrado: +80.',gain:80},
+ {txt:'Vendes pescado fresco en el muelle: +50.',gain:50},
+ {txt:'Un mapa antiguo te lleva a un botín: +100.',gain:100},
+ {txt:'Toca remendar las velas: pagas 40.',cost:40},
+ {txt:'Fiesta en tu barco: cada jugador te regala 20.',fromAll:20},
+ {txt:'Invitas a merendar: das 15 a cada jugador.',toAll:15},
+ {txt:'Regalo del farero: mejora gratis en tu puerto más barato.',freeUp:true},
+ {txt:'Viento a favor: avanzas 3 casillas.',move:3},
+ {txt:'El gremio de marineros cobra 10 por cada puerto tuyo.',perPort:10}
+];
+
+async function resolve(pi,pre,depth,gen){
+  const p=S.players[pi], i=p.pos, sp=SP[i], OK=[['Seguir',1,'pri']];
+  const soldTxt=r=>r.sold.length?' Para pagar vende '+r.sold.join(', ')+'.':'';
+  if(sp.t==='port'){
+    const o=S.owner[i];
+    if(o<0){
+      if(p.coins>=sp.price){
+        const buy=await ask(p,pre+sp.name+' está libre. ¿Lo compras por '+sp.price+'?',[['Comprar',true,'pri'],['Pasar',false]],p.coins-sp.price>=60);
+        if(gen!==GEN) return;
+        if(buy){
+          p.coins-=sp.price; S.owner[i]=pi;
+          log(p.name+' compra '+sp.name+'.'+(ownsSea(pi,sp.sea)?' ¡Tiene todo el '+SEAS[sp.sea].n+': peajes dobles!':''));
+        }else log(p.name+' deja pasar '+sp.name+'.');
+      }else{
+        await ask(p,pre+sp.name+' cuesta '+sp.price+' y a '+p.name+' no le llega.',OK,1);
+      }
+    }else if(o===pi){
+      const cost=upg(sp);
+      if(S.lvl[i]<3&&p.coins>=cost){
+        const up=await ask(p,pre+sp.name+' es tuyo. ¿Construyes '+LV[S.lvl[i]+1].toLowerCase()+' por '+cost+'?',[['Mejorar',true,'pri'],['Pasar',false]],p.coins-cost>=150);
+        if(gen!==GEN) return;
+        if(up){p.coins-=cost;S.lvl[i]++;log(p.name+' mejora '+sp.name+': '+LV[S.lvl[i]]+'. Peaje '+toll(i)+'.');}
+      }else if(pre){
+        await ask(p,pre+p.name+' atraca en su puerto, '+sp.name+'.',OK,1);
+      }else log(p.name+' atraca en su puerto, '+sp.name+'.');
+    }else{
+      const t=toll(i), r=pay(pi,t,o); renderAll();
+      await ask(p,pre+sp.name+' es de '+S.players[o].name+': '+p.name+' paga '+r.paid+' de peaje.'+soldTxt(r),OK,1);
+    }
+  }else if(sp.t==='tesoro'){
+    let card=pick(CARDS);
+    if(card.move&&depth>=2) card=CARDS[1];
+    let extra='';
+    if(card.gain) p.coins+=card.gain;
+    if(card.cost) extra=soldTxt(pay(pi,card.cost,null));
+    if(card.fromAll) S.players.forEach((q,qi)=>{if(qi!==pi) pay(qi,card.fromAll,pi);});
+    if(card.toAll) S.players.forEach((q,qi)=>{if(qi!==pi) extra+=soldTxt(pay(pi,card.toAll,qi));});
+    if(card.perPort){const n=ports(pi).length; extra=n?' Paga '+pay(pi,n*card.perPort,null).paid+'.':' No tiene puertos: se libra.';}
+    if(card.freeUp){
+      const mine=ports(pi).filter(k=>S.lvl[k]<3).sort((a,b)=>SP[a].price-SP[b].price);
+      if(mine.length){S.lvl[mine[0]]++;extra=' '+SP[mine[0]].name+' sube a '+LV[S.lvl[mine[0]]].toLowerCase()+'.';}
+      else{p.coins+=30;extra=' No hay puerto que mejorar: se lleva 30.';}
+    }
+    renderAll();
+    await ask(p,pre+'Tesoro para '+p.name+'. '+card.txt+extra,OK,1);
+    if(gen!==GEN) return;
+    if(card.move){
+      const passed=await move(pi,card.move,gen); if(gen!==GEN) return;
+      await resolve(pi,passed?'Pasa por Puerto Base: +'+PASS+'. ':'',depth+1,gen);
+    }
+  }else if(sp.t==='aduana'){
+    const r=pay(pi,40,null); renderAll();
+    await ask(p,pre+'Aduana: '+p.name+' paga '+r.paid+'.'+soldTxt(r),OK,1);
+  }else if(sp.t==='feria'){
+    p.coins+=80; renderAll();
+    await ask(p,pre+'¡Feria! '+p.name+' vende de todo y gana 80.',OK,1);
+  }else if(sp.t==='tormenta'){
+    p.skip=true; renderAll();
+    await ask(p,pre+'Tormenta: '+p.name+' se refugia y pierde el siguiente turno.',OK,1);
+  }else if(sp.t==='base'){
+    p.coins+=40; renderAll();
+    await ask(p,pre+p.name+' atraca justo en Puerto Base: 40 de propina.',OK,1);
+  }else{
+    if(pre) await ask(p,pre+p.name+' descansa en la Isla Desierta.',OK,1);
+    else log(p.name+' descansa en la Isla Desierta.');
+  }
+}
+
+async function run(gen){
+  while(gen===GEN){
+    if(S.round>S.maxRounds){finish();return;}
+    save(); renderAll();
+    const pi=S.turn, p=S.players[pi];
+    setTurn(p,pi);
+    if(p.skip){
+      p.skip=false;
+      await ask(p,p.name+' espera a que pase la tormenta.',[['Seguir',1,'pri']],1);
+    }else{
+      await ask(p,'Le toca a '+p.name+'.',[['Tirar el dado',1,'pri']],1);
+      if(gen!==GEN) return;
+      const d=await rollDie(); if(gen!==GEN) return;
+      const passed=await move(pi,d,gen); if(gen!==GEN) return;
+      await resolve(pi,passed?'Pasa por Puerto Base: +'+PASS+'. ':'',0,gen);
+    }
+    if(gen!==GEN) return;
+    S.turn=(S.turn+1)%S.players.length;
+    if(S.turn===0) S.round++;
+  }
+}
+
+function finish(){
+  clearSave();
+  const order=S.players.map((p,pi)=>({p,pi,w:wealth(pi)})).sort((a,b)=>b.w-a.w);
+  $('#endTitle').textContent='¡Gana '+order[0].p.name+'!';
+  const box=$('#ranking'); box.innerHTML='';
+  order.forEach((o,k)=>{
+    const d=document.createElement('div'); d.className='rank';
+    const pos=document.createElement('span'); pos.className='pos'; pos.textContent=['🥇','🥈','🥉','4'][k];
+    const tk=document.createElement('span'); tk.className='tok'; tk.style.cssText='width:30px;height:30px;font-size:15px;margin:0;flex:none;border-color:'+COL[o.pi]; tk.textContent=TOK[o.p.tok];
+    const nm=document.createElement('span'); nm.className='nm'; nm.textContent=o.p.name;
+    const sm=document.createElement('small'); sm.textContent=o.p.coins+' en monedas · '+ports(o.pi).length+' puertos'; nm.appendChild(sm);
+    const w=document.createElement('span'); w.textContent=o.w;
+    d.appendChild(pos); d.appendChild(tk); d.appendChild(nm); d.appendChild(w); box.appendChild(d);
+  });
+  $('#end').hidden=false;
+}
+
+// --- Preparación de la partida ---
+let cfg={n:2,r:12,names:['','','',''],cpu:[false,false,false,false]};
+try{const c=JSON.parse(localStorage.getItem(KEY+'-cfg')); if(c&&c.names&&c.cpu) cfg=c;}catch(e){}
+function renderSetup(){
+  document.querySelectorAll('#segN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===cfg.n));
+  document.querySelectorAll('#segR button').forEach(b=>b.classList.toggle('on',+b.dataset.r===cfg.r));
+  const box=$('#prows'); box.innerHTML='';
+  for(let k=0;k<cfg.n;k++){
+    const row=document.createElement('div'); row.className='prow';
+    const tk=document.createElement('span'); tk.className='tok'; tk.style.borderColor=COL[k]; tk.textContent=TOK[k];
+    const inp=document.createElement('input'); inp.id='pname'+k; inp.maxLength=12; inp.placeholder='Jugador '+(k+1); inp.value=cfg.names[k]||''; inp.autocomplete='off';
+    inp.oninput=()=>{cfg.names[k]=inp.value;};
+    const tg=document.createElement('button'); tg.type='button';
+    const paint=()=>{tg.textContent=cfg.cpu[k]?'Automático':'Persona';tg.className=cfg.cpu[k]?'cpu':'';};
+    tg.onclick=()=>{cfg.cpu[k]=!cfg.cpu[k];paint();}; paint();
+    row.appendChild(tk); row.appendChild(inp); row.appendChild(tg); box.appendChild(row);
+  }
+}
+document.querySelectorAll('#segN button').forEach(b=>b.onclick=()=>{cfg.n=+b.dataset.n;renderSetup();});
+document.querySelectorAll('#segR button').forEach(b=>b.onclick=()=>{cfg.r=+b.dataset.r;renderSetup();});
+function openSetup(){GEN++;$('#end').hidden=true;renderSetup();$('#setup').hidden=false;}
+$('#go').onclick=()=>{
+  try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}
+  const players=[];
+  for(let k=0;k<cfg.n;k++) players.push({name:(cfg.names[k]||'').trim()||('Jugador '+(k+1)),tok:k,cpu:!!cfg.cpu[k],pos:0,coins:START,skip:false});
+  S={v:1,players,owner:Array(NSP).fill(-1),lvl:Array(NSP).fill(0),turn:0,round:1,maxRounds:cfg.r};
+  $('#setup').hidden=true; log('Toca una casilla para ver sus datos.'); face(1);
+  run(++GEN);
+};
+$('#again').onclick=openSetup;
+let newArmed=0;
+$('#newBtn').onclick=()=>{
+  const b=$('#newBtn');
+  if(!newArmed){b.textContent='¿Seguro?';newArmed=setTimeout(()=>{newArmed=0;b.textContent='Nueva';},2500);return;}
+  clearTimeout(newArmed); newArmed=0; b.textContent='Nueva';
+  clearSave(); openSetup();
+};
+
+// --- Arranque: retoma la partida guardada si la hay ---
+face(1);
+S=load();
+if(S){log('Partida retomada.');run(++GEN);}
+else{S={v:1,players:[{name:'',tok:0,pos:0,coins:0},{name:'',tok:1,pos:0,coins:0}],owner:Array(NSP).fill(-1),lvl:Array(NSP).fill(0),turn:0,round:1,maxRounds:12};renderAll();openSetup();}
+})();
+</script>
+<script>
+// Si el juego se abre incrustado desde la portada, "‹ Juegos" cierra el marco en vez de navegar.
+(function(){var b=document.querySelector('a.back');
+if(b&&location.hash==='#hub'&&window.parent!==window){b.addEventListener('click',function(e){e.preventDefault();window.parent.postMessage('tdj-close','*');});}})();
+</script>
+</body>
+</html>

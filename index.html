@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23e4572e%27/%3E%3Crect x=%2716%27 y=%2716%27 width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2725%27 cy=%2725%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2739%27 cy=%2739%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f6efe2">
+<title>Tarde de Juegos</title>
+<meta name="claude:search" content="Tarde de Juegos es una portada con tres juegos familiares para jugar en el navegador del móvil, la tableta o el ordenador: Notas al Vuelo (piano con notas que caen), Mercadillo Fusión (puzle de fusionar productos y servir pedidos) y Rumbo y Fortuna (tablero de dados y puertos para 2 a 4 jugadores). Tres tarjetas grandes sobre fondo crema. Colección de minijuegos sin instalación.">
+<style>
+:root{--bg:#f6efe2;--ink:#1f2a37;--soft:#6b7280}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;min-height:100vh}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:980px;margin:0 auto;padding:28px 18px 40px}
+h1{font-size:clamp(34px,8vw,54px);margin:0;letter-spacing:-1.5px;line-height:1}
+.lead{color:var(--soft);font-size:16px;margin:10px 0 24px;max-width:34em}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{display:flex;flex-direction:column;border-radius:24px;overflow:hidden;text-decoration:none;color:#fff;min-height:290px;transition:transform .15s}
+.card:active{transform:scale(.98)}
+.art{flex:1;min-height:150px;position:relative;overflow:hidden}
+.body{padding:16px 18px 18px}
+.body h2{margin:0 0 4px;font-size:25px;letter-spacing:-.5px}
+.body p{margin:0 0 12px;font-size:14.5px;opacity:.9;line-height:1.3}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.2)}
+
+/* Notas al Vuelo */
+.c1{background:#0e2a2f}
+.c1 .keys{position:absolute;left:0;right:0;bottom:0;height:38%;display:flex}
+.c1 .keys i{flex:1;background:#fbf6ea;border:1px solid #b9ae95;border-radius:0 0 6px 6px}
+.c1 .n{position:absolute;width:9.5%;border-radius:8px;background:#ffb84d}
+.c1 .n.m{background:#6fe0b5}
+/* Mercadillo Fusión */
+.c2{background:#d9623b}
+.c2 .art{display:flex;align-items:center;justify-content:center;gap:10px;font-size:46px;background:#f1e2c6}
+.c2 .art b{font-size:26px;color:#d9623b}
+.c2 .art span{background:#fffaf0;border-radius:16px;padding:8px 10px;box-shadow:0 4px 0 #e3d2b3;line-height:1}
+/* Rumbo y Fortuna */
+.c3{background:#0f4c5c}
+.c3 .art{background:linear-gradient(160deg,#9bd7e3,#6fc0d2)}
+.c3 .ring{position:absolute;inset:14% 16%;border:14px dashed #fff6e3;border-radius:26px}
+.c3 .boat{position:absolute;left:10%;top:6%;font-size:34px}
+.c3 .dice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);width:58px;height:58px;background:#fff;border-radius:12px;box-shadow:0 4px 0 #4f9fb0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px}
+.c3 .dice i{border-radius:50%;margin:2px}
+.c3 .dice i.on{background:#12404d}
+#frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f6efe2;z-index:50}
+footer{margin-top:26px;color:var(--soft);font-size:13px;line-height:1.4}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tarde de Juegos</h1>
+  <p class="lead">Tres juegos para la familia. Se abren en el navegador, sin instalar nada, y cada dispositivo guarda su propio progreso.</p>
+  <div class="grid">
+    <a class="card c1" href="notas/index.html">
+      <div class="art">
+        <i class="n" style="left:8%;top:12%;height:22%"></i><i class="n m" style="left:33%;top:30%;height:14%"></i>
+        <i class="n" style="left:58%;top:6%;height:30%"></i><i class="n" style="left:82%;top:34%;height:16%"></i>
+        <div class="keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="body"><h2>Notas al Vuelo</h2><p>Aprende melodías al piano tocando las notas cuando caen.</p><span class="tag">1 jugador · música</span></div>
+    </a>
+    <a class="card c2" href="fusion/index.html">
+      <div class="art"><span>🍓</span><b>+</b><span>🍓</span><b>=</b><span>🍋</span></div>
+      <div class="body"><h2>Mercadillo Fusión</h2><p>Junta dos productos iguales, sirve pedidos y completa el álbum.</p><span class="tag">1 jugador · puzle</span></div>
+    </a>
+    <a class="card c3" href="rumbo/index.html">
+      <div class="art"><div class="ring"></div><div class="boat">⛵</div>
+        <div class="dice"><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i></div>
+      </div>
+      <div class="body"><h2>Rumbo y Fortuna</h2><p>Tira el dado, compra puertos y cobra peajes por el archipiélago.</p><span class="tag">2 a 4 jugadores · tablero</span></div>
+    </a>
+  </div>
+  <footer>Para tenerlos a mano como una app: abre esta página y usa «Añadir a pantalla de inicio» en el menú del navegador.</footer>
+</main>
+<script>
+// Dentro de un visor incrustado (p. ej. una vista previa) los juegos se abren en un marco a pantalla completa.
+// Abierta directamente (GitHub Pages), la portada usa enlaces normales.
+(function(){
+  if(window.top===window.self) return;
+  var frame=null;
+  function close(){if(frame){frame.remove();frame=null;}}
+  document.querySelectorAll('a.card').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault(); close();
+      frame=document.createElement('iframe'); frame.id='frame'; frame.title=a.querySelector('h2').textContent;
+      frame.allow='autoplay; fullscreen'; frame.src=a.getAttribute('href')+'#hub';
+      document.body.appendChild(frame);
+    });
+  });
+  window.addEventListener('message',function(e){if(e.data==='tdj-close') close();});
+})();
+</script>
+</body>
+</html>
