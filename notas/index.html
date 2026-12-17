@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23e4572e%27/%3E%3Crect x=%2716%27 y=%2716%27 width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2725%27 cy=%2725%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2739%27 cy=%2739%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0e2a2f">
 <title>Notas al Vuelo</title>
-<meta name="claude:search" content="Notas al Vuelo es un juego de piano para aprender melodías tradicionales tocando un teclado en pantalla. Las notas caen hacia las teclas y hay un modo Aprender, que espera a que aciertes, y un modo Ritmo con puntuación y estrellas. Fondo verde oscuro con notas ámbar. Juego musical de teclado y ritmo para toda la familia.">
+<meta name="claude:search" content="Notas al Vuelo es un juego de piano para aprender melodías tradicionales tocando un teclado en pantalla. Las notas caen hacia las teclas en los modos Aprender y Ritmo, y hay un modo Tarjetas para niños pequeños, con notas de colores que al acertar hacen sonar la melodía. Fondo verde oscuro con notas ámbar. Juego musical de teclado y ritmo para toda la familia.">
 <style>
 :root{--bg:#0e2a2f;--panel:#16404a;--line:#24575f;--ink:#f6f0e2;--soft:#a9c4c2;--amber:#ffb84d;--mint:#6fe0b5;--coral:#ff7a66}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overflow:hidden}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column}
 [hidden]{display:none!important}
@@ -24,7 +26,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #menu h1 span{color:var(--amber)}
 .lead{margin:0 0 16px;color:var(--soft);font-size:15px}
 .modes{display:flex;background:var(--panel);border-radius:14px;padding:4px;gap:4px}
-.modes button{flex:1;padding:11px 8px;border-radius:11px;background:transparent;font-weight:700;color:var(--soft)}
+.modes button{flex:1;padding:11px 4px;border-radius:11px;background:transparent;font-weight:700;color:var(--soft)}
 .modes button.on{background:var(--amber);color:#2a1a00}
 #modeHelp{margin:10px 2px 12px;font-size:14px;color:var(--soft);min-height:2.6em}
 #songs{display:flex;flex-direction:column;gap:10px}
@@ -51,6 +53,9 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--s
 /* Partida */
 .bar{display:flex;align-items:center;gap:10px;padding:8px 10px;height:48px;flex:none}
 #quit{width:36px;height:36px;border-radius:50%;background:var(--panel);font-size:16px}
+.fs{width:36px;height:36px;border-radius:50%;background:var(--panel);display:flex;align-items:center;justify-content:center;flex:none}
+.mtop{display:flex;align-items:center;justify-content:space-between}
+#play{touch-action:none}
 #ttl{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #score{font-variant-numeric:tabular-nums;font-weight:700;color:var(--amber)}
 .prog{height:4px;background:var(--panel);flex:none}
@@ -72,6 +77,25 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--s
 .key.no{animation:no .25s}
 @keyframes no{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 
+/* Tarjetas */
+#cardView{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px}
+.cardbox{background:#fffaf0;color:#3a2a14;border-radius:22px;padding:14px 12px 16px;width:min(580px,100%);box-shadow:0 8px 0 rgba(0,0,0,.28);text-align:center}
+#cnum{font-size:13px;font-weight:800;color:#9a8468;text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+#cdots{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+.dot{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#2a1a00;box-shadow:inset 0 -4px 0 rgba(0,0,0,.16);transition:transform .12s,opacity .15s}
+.dot.long{width:88px;border-radius:26px}
+.dot.done{opacity:.3}
+.dot.cur{outline:4px solid #3a2a14;outline-offset:2px;animation:bob .7s infinite}
+.dot.lit{transform:scale(1.2);box-shadow:0 0 0 5px rgba(255,184,77,.7)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.whole{font-size:46px;color:#d9623b;letter-spacing:6px;animation:bob .7s infinite}
+#cacts{display:flex;gap:10px;justify-content:center}
+#cacts button{margin-top:16px;padding:13px 18px;border-radius:14px;font-weight:800;font-size:16px;background:#efe3cc;color:#3a2a14}
+#cacts button.pri{background:var(--amber)}
+#stage.cards #fb{top:auto;bottom:4%}
+#kb.stick .key.w{flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
+#kb.stick .key.w::before{content:'';width:64%;max-width:36px;aspect-ratio:1;border-radius:50%;background:var(--col);box-shadow:inset 0 -3px 0 rgba(0,0,0,.16)}
+
 /* Resultado */
 #result{position:fixed;inset:0;background:rgba(6,20,23,.82);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px 20px;width:min(380px,100%);text-align:center}
@@ -87,7 +111,7 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--s
 <body>
 
 <section id="menu" class="screen">
-  <a class="back" href="../index.html">‹ Juegos</a>
+  <div class="mtop"><a class="back" href="../index.html">‹ Juegos</a><button class="fs" type="button" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <h1>Notas <span>al Vuelo</span></h1>
   <p class="lead">Toca las teclas cuando las notas lleguen abajo.</p>
   <button id="free">Piano libre <small>toca lo que quieras</small></button>
@@ -95,6 +119,7 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--s
   <div class="modes">
     <button data-mode="aprender" class="on">Aprender</button>
     <button data-mode="ritmo">Ritmo</button>
+    <button data-mode="tarjetas">Tarjetas</button>
   </div>
   <p id="modeHelp"></p>
   <div class="speedrow"><span>Velocidad</span>
@@ -104,9 +129,9 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--s
 </section>
 
 <section id="play" class="screen" hidden>
-  <div class="bar"><button id="quit" aria-label="Salir">✕</button><div id="ttl"></div><div id="score"></div><div id="oct" hidden><button id="octDn" aria-label="Octava más grave">◀</button><span id="octLbl"></span><button id="octUp" aria-label="Octava más aguda">▶</button></div></div>
+  <div class="bar"><button id="quit" aria-label="Salir">✕</button><div id="ttl"></div><div id="score"></div><div id="oct" hidden><button id="octDn" aria-label="Octava más grave">◀</button><span id="octLbl"></span><button id="octUp" aria-label="Octava más aguda">▶</button></div><button class="fs" type="button" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <div class="prog"><i id="progFill"></i></div>
-  <div id="stage"><canvas id="cv"></canvas><div id="fb"></div></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="cardView" hidden><div class="cardbox"><div id="cnum"></div><div id="cdots"></div><div id="cacts"></div></div></div><div id="fb"></div></div>
   <div id="kb"></div>
 </section>
 
@@ -132,6 +157,7 @@ const WIN=0.28;   // ventana de acierto en modo Ritmo
 // "C4" = Do central; ":2" = duración en tiempos; "-" = silencio
 function parse(str){
   return str.trim().split(/\s+/).map(tok=>{
+    if(tok==='|') return [-1,0];            // corte de tarjeta
     const [n,b]=tok.split(':'); const beats=b?parseFloat(b):1;
     if(n==='-') return [0,beats];
     const m=/^([A-G])(#?)(\d)$/.exec(n);
@@ -142,21 +168,32 @@ function parse(str){
 // Melodías tradicionales y clásicas de dominio público
 const SONGS=[
  {id:'estrellita',title:'Estrellita',sub:'Melodía popular francesa, s. XVIII',lvl:1,bpm:92,
-  src:'C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2'},
+  src:'C4 C4 G4 G4 A4 A4 G4:2 | F4 F4 E4 E4 D4 D4 C4:2 | G4 G4 F4 F4 E4 E4 D4:2 | G4 G4 F4 F4 E4 E4 D4:2 | C4 C4 G4 G4 A4 A4 G4:2 | F4 F4 E4 E4 D4 D4 C4:2'},
  {id:'martinillo',title:'Martinillo',sub:'Canon tradicional',lvl:1,bpm:104,
-  src:'C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4:2 E4 F4 G4:2 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 C4 G3 C4:2 C4 G3 C4:2'},
+  src:'C4 D4 E4 C4 | C4 D4 E4 C4 | E4 F4 G4:2 | E4 F4 G4:2 | G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 | G4:.5 A4:.5 G4:.5 F4:.5 E4 C4 | C4 G3 C4:2 | C4 G3 C4:2'},
  {id:'cascabeles',title:'Cascabeles',sub:'J. Pierpont, 1857 · villancico',lvl:2,bpm:116,
-  src:'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 E4 D4 D4 E4 D4:2 G4:2 E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 G4 G4 F4 D4 C4:4'},
+  src:'E4 E4 E4:2 E4 E4 E4:2 | E4 G4 C4:1.5 D4:.5 E4:4 | F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 | E4 D4 D4 E4 D4:2 G4:2 | E4 E4 E4:2 E4 E4 E4:2 | E4 G4 C4:1.5 D4:.5 E4:4 | F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 | G4 G4 F4 D4 C4:4'},
  {id:'oda',title:'Oda a la Alegría',sub:'L. van Beethoven, 1824',lvl:2,bpm:108,
-  src:'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2 D4 D4 E4 C4 D4 E4:.5 F4:.5 E4 C4 D4 E4:.5 F4:.5 E4 D4 C4 D4 G3:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2'},
+  src:'E4 E4 F4 G4 G4 F4 E4 D4 | C4 C4 D4 E4 E4:1.5 D4:.5 D4:2 | E4 E4 F4 G4 G4 F4 E4 D4 | C4 C4 D4 E4 D4:1.5 C4:.5 C4:2 | D4 D4 E4 C4 D4 E4:.5 F4:.5 E4 C4 | D4 E4:.5 F4:.5 E4 D4 C4 D4 G3:2 | E4 E4 F4 G4 G4 F4 E4 D4 | C4 C4 D4 E4 D4:1.5 C4:.5 C4:2'},
  {id:'nochedepaz',title:'Noche de paz',sub:'F. X. Gruber, 1818 · villancico',lvl:3,bpm:88,
-  src:'G4:1.5 A4:.5 G4 E4:3 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 F5:1.5 D5:.5 B4 C5:3 E5:3 C5 G4 E4 G4:1.5 F4:.5 D4 C4:3'}
-].map(s=>({...s,notes:parse(s.src)}));
+  src:'G4:1.5 A4:.5 G4 E4:3 | G4:1.5 A4:.5 G4 E4:3 | D5:2 D5 B4:3 | C5:2 C5 G4:3 | A4:2 A4 C5:1.5 B4:.5 A4 | G4:1.5 A4:.5 G4 E4:3 | A4:2 A4 C5:1.5 B4:.5 A4 | G4:1.5 A4:.5 G4 E4:3 | D5:2 D5 F5:1.5 D5:.5 B4 C5:3 E5:3 | C5 G4 E4 G4:1.5 F4:.5 D4 C4:3'}
+].map(s=>{
+  const all=parse(s.src), cuts=[]; let c=0;
+  all.forEach(n=>{ if(n[0]<0){ if(c) cuts.push(c); c=0; } else if(n[0]>0) c++; });
+  if(c) cuts.push(c);
+  return {...s,notes:all.filter(n=>n[0]>=0),cuts};   // cuts = notas que lleva cada tarjeta
+});
+// Un color por nota para el modo Tarjetas (el mismo en la tarjeta y en la tecla)
+const COLORS={0:'#ff6b5e',2:'#ff9f43',4:'#ffd23f',5:'#5fd38d',7:'#38c6d9',9:'#6f9bff',11:'#b98cff'};
+const label=m=>NAMES[m%12]+(m>=72?' ↑':m<60?' ↓':'');   // ↑ agudo, ↓ grave
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 // --- Guardado local (estrellas por canción y modo) ---
 const KEY='notas-al-vuelo-v1';
-let SAVE={aprender:{},ritmo:{}};
+let SAVE={aprender:{},ritmo:{},tarjetas:{}};
 try{const r=JSON.parse(localStorage.getItem(KEY)); if(r&&r.aprender&&r.ritmo) SAVE=r;}catch(e){}
+if(!SAVE.tarjetas) SAVE.tarjetas={};
 const SPEEDS={0.5:'muy lenta',0.75:'lenta',1:'normal',1.25:'rápida'};
 let speed=SPEEDS[SAVE.speed]?SAVE.speed:1;
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(SAVE));}catch(e){}};
@@ -190,9 +227,10 @@ function tone(m){
 // --- Menú ---
 let mode='aprender';
 function renderMenu(){
-  $('#modeHelp').textContent=mode==='aprender'
-    ?'La canción te espera: toca la tecla iluminada cuando la nota llegue abajo.'
-    :'Las notas no esperan: toca cada una justo cuando llegue a la línea.';
+  $('#modeHelp').textContent={
+    aprender:'La canción te espera: toca la tecla iluminada cuando la nota llegue abajo.',
+    ritmo:'Las notas no esperan: toca cada una justo cuando llegue a la línea.',
+    tarjetas:'Para los más pequeños: toca las notas de la tarjeta siguiendo los colores. Si aciertas, suena la música.'}[mode];
   document.querySelectorAll('.modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
   document.querySelectorAll('#speed button').forEach(b=>b.classList.toggle('on',+b.dataset.s===speed));
   const box=$('#songs'); box.innerHTML='';
@@ -213,14 +251,14 @@ $('#free').onclick=()=>start(null,'libre');
 // --- Teclado ---
 const kb=$('#kb');
 let keyEls={},lane={},whites=[];
-function buildKb(lo,hi){
+function buildKb(lo,hi,marks){
   kb.innerHTML=''; keyEls={}; lane={}; whites=[];
   for(let m=lo;m<=hi;m++) if(!isBlack(m)) whites.push(m);
   const n=whites.length;
   whites.forEach((m,i)=>{
     const k=document.createElement('div'); k.className='key w'; k.dataset.m=m;
     k.style.left=(i/n*100)+'%'; k.style.width=(100/n)+'%';
-    k.textContent=NAMES[m%12];
+    k.textContent=marks?label(m):NAMES[m%12]; k.style.setProperty('--col',COLORS[m%12]);
     kb.appendChild(k); keyEls[m]=k; lane[m]=(i+.5)/n;
   });
   whites.forEach((m,i)=>{
@@ -235,10 +273,22 @@ const held=new Map();
 kb.addEventListener('pointerdown',e=>{
   const k=e.target.closest('.key'); if(!k) return;
   e.preventDefault();
+  try{e.target.releasePointerCapture(e.pointerId);}catch(err){}
   k.classList.add('down'); held.set(e.pointerId,k);
   press(+k.dataset.m);
 });
-const release=e=>{const k=held.get(e.pointerId); if(k){k.classList.remove('down');held.delete(e.pointerId);}};
+// Deslizar el dedo por el teclado: suena cada tecla por la que pasa
+addEventListener('pointermove',e=>{
+  if(!held.has(e.pointerId)) return;
+  const t=document.elementFromPoint(e.clientX,e.clientY), k=t&&t.closest?t.closest('#kb .key'):null, cur=held.get(e.pointerId);
+  if(k===cur) return;
+  if(cur) cur.classList.remove('down');
+  held.set(e.pointerId,k);
+  if(k){k.classList.add('down');press(+k.dataset.m,true);}
+});
+const release=e=>{if(!held.has(e.pointerId)) return; const k=held.get(e.pointerId); if(k) k.classList.remove('down'); held.delete(e.pointerId);};
+// Durante la partida la pantalla no se desplaza ni hace zoom
+['touchmove','gesturestart'].forEach(ev=>$('#play').addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 addEventListener('pointerup',release); addEventListener('pointercancel',release);
 kb.addEventListener('contextmenu',e=>e.preventDefault());
 // Teclado del ordenador: fila A S D F… para las teclas blancas
@@ -265,21 +315,89 @@ function start(song,md){
   let lo=freeBase,hi=freeBase+(innerWidth>720?24:16),notes=[];
   if(song){
     const spb=60/(song.bpm*speed); let t=0;
-    for(const [m,b] of song.notes){ if(m) notes.push({m,t:t*spb,d:b*spb,hit:false,miss:false}); t+=b; }
+    for(const [m,b] of song.notes){ if(m) notes.push({m,b,t:t*spb,d:b*spb,hit:false,miss:false}); t+=b; }
     lo=Math.min(...notes.map(n=>n.m)); hi=Math.max(...notes.map(n=>n.m));
     while(isBlack(lo)) lo--;
     while(isBlack(hi)) hi++;
     const count=()=>{let c=0;for(let m=lo;m<=hi;m++) if(!isBlack(m)) c++;return c;};
     while(count()<8){hi++; while(isBlack(hi)) hi++;}
   }
-  buildKb(lo,hi);
+  const isCards=md==='tarjetas';
+  buildKb(lo,hi,isCards);
   G={song,mode:md,speed,notes,idx:0,time:-FALL-.5,score:0,combo:0,best:0,perfect:0,good:0,miss:0,wrong:0,over:false,flashes:[]};
   $('#ttl').textContent=song?song.title+(speed!==1?' · '+SPEEDS[speed]:''):'Piano libre';
   $('#oct').hidden=!!song; $('#score').hidden=!song;
   if(!song){$('#octLbl').textContent='Octava '+(freeBase/12-1);$('#octDn').disabled=freeBase<=36;$('#octUp').disabled=freeBase>=84;}
   $('#menu').hidden=true; $('#result').hidden=true; $('#play').hidden=false;
+  kb.classList.toggle('stick',isCards); stage.classList.toggle('cards',isCards);
+  cv.hidden=isCards; $('#cardView').hidden=!isCards; $('#cacts').innerHTML='';
+  cancelAnimationFrame(raf); setTarget(null);
+  if(isCards){
+    let k=0; G.cards=song.cuts.map(n=>notes.slice(k,k+=n));
+    G.ci=0; G.ni=0; G.wrongHere=0; G.playing=false;
+    renderCard(); return;
+  }
   resize(); hud();
-  last=performance.now(); cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
+  last=performance.now(); raf=requestAnimationFrame(loop);
+}
+
+// --- Modo Tarjetas: tocar la secuencia de la tarjeta; al acertar suena la frase ---
+function renderCard(){
+  const card=G.cards[G.ci], box=$('#cdots'); box.innerHTML='';
+  $('#cnum').textContent='Tarjeta '+(G.ci+1)+' de '+G.cards.length;
+  card.forEach((n,i)=>{
+    const d=document.createElement('span');
+    d.className='dot'+(n.b>=2?' long':'')+(G.playing?'':i<G.ni?' done':i===G.ni?' cur':'');
+    d.style.background=COLORS[n.m%12]||'#bbb'; d.textContent=label(n.m);
+    box.appendChild(d);
+  });
+  hud();
+}
+function cardPress(m,slid){
+  if(G.over||G.playing) return;
+  const card=G.cards[G.ci], nt=card[G.ni];
+  if(m===nt.m){
+    G.ni++; G.wrongHere=0; setTarget(null);
+    if(G.ni>=card.length) cardDone(); else renderCard();
+  }else if(!slid){
+    G.wrong++; G.wrongHere++;
+    feedback('Busca '+label(nt.m),'bad');
+    const k=keyEls[m]; if(k){k.classList.remove('no');void k.offsetWidth;k.classList.add('no');}
+    if(G.wrongHere>=2) setTarget(nt.m);      // tras dos fallos se ilumina la tecla correcta
+  }
+}
+// Reproduce una lista de notas iluminando teclas (y los círculos de la tarjeta si withDots)
+async function playNotes(list,g,withDots){
+  const dots=withDots?[...$('#cdots').children]:[];
+  for(let i=0;i<list.length;i++){
+    const n=list[i], k=keyEls[n.m];
+    tone(n.m); if(k) k.classList.add('down'); if(dots[i]) dots[i].classList.add('lit');
+    await sleep(Math.max(120,n.d*1000-50));
+    if(G!==g) return;
+    if(k) k.classList.remove('down'); if(dots[i]) dots[i].classList.remove('lit');
+    await sleep(50);
+    if(G!==g) return;
+  }
+}
+async function cardDone(){
+  const g=G, card=g.cards[g.ci];
+  g.playing=true; renderCard(); feedback(pick(['¡Muy bien!','¡Genial!','¡Bravo!']),'ok');
+  await sleep(500); if(G!==g) return;
+  await playNotes(card,g,true); if(G!==g) return;
+  const last=g.ci>=g.cards.length-1, box=$('#cacts'); box.innerHTML='';
+  const again=document.createElement('button'); again.textContent='↺ Otra vez';
+  again.onclick=()=>{box.innerHTML='';g.ni=0;g.playing=false;renderCard();};
+  const next=document.createElement('button'); next.className='pri'; next.textContent=last?'♪ Canción entera':'Siguiente ▶';
+  next.onclick=async()=>{
+    box.innerHTML='';
+    if(!last){g.ci++;g.ni=0;g.playing=false;renderCard();return;}
+    $('#cnum').textContent='¡La canción entera!';
+    $('#cdots').innerHTML='<span class="whole">♪ ♫ ♪</span>';
+    await playNotes(g.notes,g,false); if(G!==g) return;
+    await sleep(400); if(G!==g) return;
+    finish();
+  };
+  box.appendChild(again); box.appendChild(next);
 }
 
 let freeBase=60;   // Do central; el piano libre se puede subir o bajar por octavas
@@ -288,6 +406,7 @@ $('#octUp').onclick=()=>{if(freeBase<84){freeBase+=12;start(null,'libre');}};
 function quit(){
   cancelAnimationFrame(raf); G=null; setTarget(null);
   $('#play').hidden=true; $('#result').hidden=true; $('#menu').hidden=false;
+  $('#cardView').hidden=true; cv.hidden=false;
   renderMenu();
 }
 $('#quit').onclick=quit;
@@ -310,14 +429,21 @@ function hud(){
   if(!G) return;
   const total=G.notes.length;
   if(G.mode==='libre'){$('#score').textContent='';$('#progFill').style.width='0%';return;}
+  if(G.mode==='tarjetas'){
+    const n=G.cards.length;
+    $('#score').textContent=(G.ci+1)+'/'+n;
+    $('#progFill').style.width=((G.ci+G.ni/G.cards[G.ci].length)/n*100)+'%';
+    return;
+  }
   $('#score').textContent=G.mode==='ritmo'?(G.score+(G.combo>2?'  ×'+G.combo:'')):(Math.min(G.idx,total)+'/'+total);
   const done=G.notes.filter(n=>n.hit||n.miss).length;
   $('#progFill').style.width=(done/total*100)+'%';
 }
 
-function press(m){
+function press(m,slid){       // slid: la tecla se alcanzó deslizando el dedo (no cuenta como fallo)
   tone(m);
   if(!G) return;
+  if(G.mode==='tarjetas'){cardPress(m,slid);return;}
   if(G.mode==='libre'){feedback(NAMES[m%12],'ok');G.flashes.push({m,t:performance.now()});return;}
   if(G.over) return;
   if(G.mode==='aprender'){
@@ -326,7 +452,7 @@ function press(m){
     if(m===nx.m){
       nx.hit=true; G.idx++; G.time=Math.max(G.time,nx.t); G.perfect++;
       G.flashes.push({m,t:performance.now()});
-    }else{
+    }else if(!slid){
       G.wrong++; feedback('Busca '+NAMES[nx.m%12],'bad');
       const k=keyEls[m]; if(k){k.classList.remove('no');void k.offsetWidth;k.classList.add('no');}
     }
@@ -343,7 +469,7 @@ function press(m){
       if(d<=.1){G.perfect++;G.score+=100+G.combo*2;feedback('¡Perfecto!','ok');}
       else{G.good++;G.score+=50+G.combo*2;feedback('Bien','mid');}
       G.flashes.push({m,t:performance.now()});
-    }else{G.wrong++;G.combo=0;}
+    }else if(!slid){G.wrong++;G.combo=0;}
   }
   hud();
 }
@@ -376,7 +502,10 @@ function loop(now){
 function finish(){
   G.over=true; setTarget(null);
   const total=G.notes.length; let stars,line;
-  if(G.mode==='aprender'){
+  if(G.mode==='tarjetas'){
+    stars=G.wrong<=2?3:G.wrong<=8?2:1;
+    line=G.cards.length+' tarjetas · '+G.wrong+(G.wrong===1?' fallo':' fallos');
+  }else if(G.mode==='aprender'){
     stars=G.wrong<=1?3:G.wrong<=5?2:1;
     line=total+' notas · '+G.wrong+(G.wrong===1?' fallo':' fallos')+(G.speed!==1?' · velocidad '+SPEEDS[G.speed]:'');
   }else{
@@ -447,6 +576,20 @@ renderMenu();
 // Si el juego se abre incrustado desde la portada, "‹ Juegos" cierra el marco en vez de navegar.
 (function(){var b=document.querySelector('a.back');
 if(b&&location.hash==='#hub'&&window.parent!==window){b.addEventListener('click',function(e){e.preventDefault();window.parent.postMessage('tdj-close','*');});}})();
+</script>
+<script>
+// Pantalla completa: el botón solo aparece donde el navegador lo permite (en iPhone no existe esta función).
+(function(){
+  var d=document, el=d.documentElement, btns=d.querySelectorAll('.fs');
+  var req=el.requestFullscreen||el.webkitRequestFullscreen, exit=d.exitFullscreen||d.webkitExitFullscreen;
+  var ok=req&&(d.fullscreenEnabled||d.webkitFullscreenEnabled);
+  btns.forEach(function(b){
+    if(!ok){b.hidden=true;return;}
+    b.addEventListener('click',function(){
+      try{var on=d.fullscreenElement||d.webkitFullscreenElement, p=on?exit.call(d):req.call(el); if(p&&p.catch) p.catch(function(){});}catch(e){}
+    });
+  });
+})();
 </script>
 </body>
 </html>

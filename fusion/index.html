@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23e4572e%27/%3E%3Crect x=%2716%27 y=%2716%27 width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2725%27 cy=%2725%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2739%27 cy=%2739%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#fbf3e4">
 <title>Mercadillo Fusión</title>
 <meta name="claude:search" content="Mercadillo Fusión es un puzle de fusionar: sacas productos de los puestos, arrastras dos iguales para convertirlos en uno mejor y sirves los pedidos de los clientes para ganar monedas y subir de nivel. Tiene tres cadenas de productos, energía que se recarga sola y un álbum de colección. Tablero en tonos crema y terracota. Juego de tipo merge para toda la familia.">
@@ -25,6 +27,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .back{color:var(--soft);text-decoration:none;font-size:14px}
 .top h1{flex:1;margin:0;font-size:19px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top h1 span{color:var(--terra)}
+.fs{width:32px;height:32px;border-radius:10px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
 #albumBtn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700}
 
 .stats{display:flex;gap:6px;height:34px}
@@ -88,7 +91,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </head>
 <body>
 <div id="app">
-  <div class="top"><a class="back" href="../index.html">‹ Juegos</a><h1>Mercadillo <span>Fusión</span></h1><button id="albumBtn">Álbum</button></div>
+  <div class="top"><a class="back" href="../index.html">‹ Juegos</a><h1>Mercadillo <span>Fusión</span></h1><button id="albumBtn">Álbum</button><button class="fs" type="button" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <div class="stats">
     <div class="stat lvl"><span id="lvl"></span><i id="xpFill"></i></div>
     <div class="stat"><i class="coin"></i> <span id="coins"></span></div>
@@ -381,6 +384,20 @@ setInterval(tick,1000);
 // Si el juego se abre incrustado desde la portada, "‹ Juegos" cierra el marco en vez de navegar.
 (function(){var b=document.querySelector('a.back');
 if(b&&location.hash==='#hub'&&window.parent!==window){b.addEventListener('click',function(e){e.preventDefault();window.parent.postMessage('tdj-close','*');});}})();
+</script>
+<script>
+// Pantalla completa: el botón solo aparece donde el navegador lo permite (en iPhone no existe esta función).
+(function(){
+  var d=document, el=d.documentElement, btns=d.querySelectorAll('.fs');
+  var req=el.requestFullscreen||el.webkitRequestFullscreen, exit=d.exitFullscreen||d.webkitExitFullscreen;
+  var ok=req&&(d.fullscreenEnabled||d.webkitFullscreenEnabled);
+  btns.forEach(function(b){
+    if(!ok){b.hidden=true;return;}
+    b.addEventListener('click',function(){
+      try{var on=d.fullscreenElement||d.webkitFullscreenElement, p=on?exit.call(d):req.call(el); if(p&&p.catch) p.catch(function(){});}catch(e){}
+    });
+  });
+})();
 </script>
 </body>
 </html>

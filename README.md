@@ -4,7 +4,7 @@ Tres juegos familiares que se abren en el navegador (móvil, tableta u ordenador
 
 | Carpeta | Juego | Qué es |
 |---|---|---|
-| `notas/` | **Notas al Vuelo** | Piano con notas que caen. Modo Aprender (la canción espera) y modo Ritmo (puntuación y estrellas). Cinco melodías de dominio público y piano libre. |
+| `notas/` | **Notas al Vuelo** | Piano con notas que caen. Modo Aprender (la canción espera), modo Ritmo (puntuación y estrellas) y modo Tarjetas para los más pequeños (notas de colores; al acertar suena la frase). Velocidad regulable, cinco melodías de dominio público y piano libre con cambio de octava. |
 | `fusion/` | **Mercadillo Fusión** | Puzle de fusionar: saca productos, junta dos iguales, sirve pedidos, sube de nivel y completa un álbum de 24 productos. |
 | `rumbo/` | **Rumbo y Fortuna** | Tablero de dado y puertos para 2 a 4 jugadores en el mismo dispositivo, con jugadores automáticos opcionales. |
 

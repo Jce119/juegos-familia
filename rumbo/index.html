@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23e4572e%27/%3E%3Crect x=%2716%27 y=%2716%27 width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2725%27 cy=%2725%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2739%27 cy=%2739%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f4c5c">
 <title>Rumbo y Fortuna</title>
 <meta name="claude:search" content="Rumbo y Fortuna es un juego de tablero por turnos para 2 a 4 jugadores en el mismo dispositivo, con rivales automáticos opcionales. Se tira un dado, se navega alrededor de un archipiélago, se compran y mejoran puertos y se cobran peajes; gana quien más fortuna reúna al acabar las rondas. Tablero marino en azules y arena. Juego de mesa familiar de dados y propiedades.">
@@ -25,6 +27,7 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 .back{color:var(--foam);text-decoration:none;font-size:14px}
 .top h1{flex:1;margin:0;font-size:18px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #round{font-size:13px;font-weight:700;color:var(--foam);white-space:nowrap}
+.fs{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
 #newBtn{background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:6px 9px;font-size:12.5px;font-weight:700}
 
 #board{display:grid;grid-template-columns:repeat(6,var(--c));grid-template-rows:repeat(8,var(--c));background:linear-gradient(160deg,#9bd7e3,#6fc0d2);border-radius:12px;position:relative}
@@ -90,7 +93,7 @@ details ul{margin:6px 0 0;padding-left:18px}
 </head>
 <body>
 <div id="app">
-  <div class="top"><a class="back" href="../index.html">‹ Juegos</a><h1>Rumbo y Fortuna</h1><span id="round"></span><button id="newBtn">Nueva</button></div>
+  <div class="top"><a class="back" href="../index.html">‹ Juegos</a><h1>Rumbo y Fortuna</h1><span id="round"></span><button id="newBtn">Nueva</button><button class="fs" type="button" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <div id="board">
     <div id="center">
       <div id="turn"></div>
@@ -471,6 +474,20 @@ else{S={v:1,players:[{name:'',tok:0,pos:0,coins:0},{name:'',tok:1,pos:0,coins:0}
 // Si el juego se abre incrustado desde la portada, "‹ Juegos" cierra el marco en vez de navegar.
 (function(){var b=document.querySelector('a.back');
 if(b&&location.hash==='#hub'&&window.parent!==window){b.addEventListener('click',function(e){e.preventDefault();window.parent.postMessage('tdj-close','*');});}})();
+</script>
+<script>
+// Pantalla completa: el botón solo aparece donde el navegador lo permite (en iPhone no existe esta función).
+(function(){
+  var d=document, el=d.documentElement, btns=d.querySelectorAll('.fs');
+  var req=el.requestFullscreen||el.webkitRequestFullscreen, exit=d.exitFullscreen||d.webkitExitFullscreen;
+  var ok=req&&(d.fullscreenEnabled||d.webkitFullscreenEnabled);
+  btns.forEach(function(b){
+    if(!ok){b.hidden=true;return;}
+    b.addEventListener('click',function(){
+      try{var on=d.fullscreenElement||d.webkitFullscreenElement, p=on?exit.call(d):req.call(el); if(p&&p.catch) p.catch(function(){});}catch(e){}
+    });
+  });
+})();
 </script>
 </body>
 </html>
