@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f6efe2">
 <title>Tarde de Juegos</title>
-<meta name="claude:search" content="Tarde de Juegos es una portada con tres juegos familiares para jugar en el navegador del móvil, la tableta o el ordenador: Notas al Vuelo (piano con notas que caen), Mercadillo Fusión (puzle de fusionar productos y servir pedidos) y Rumbo y Fortuna (tablero de dados y puertos para 2 a 4 jugadores). Tres tarjetas grandes sobre fondo crema. Colección de minijuegos sin instalación.">
+<meta name="claude:search" content="Tarde de Juegos es una portada con cinco juegos familiares para jugar en el navegador del móvil, la tableta o el ordenador: Notas al Vuelo (piano), Mercadillo Fusión (puzle de fusionar), Rumbo y Fortuna (tablero de puertos), La Oca y Parchís de Animales (de 2 a 6 jugadores). Tarjetas grandes sobre fondo crema. Colección de juegos de mesa y minijuegos sin instalación.">
 <style>
 :root{--bg:#f6efe2;--ink:#1f2a37;--soft:#6b7280}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -46,13 +46,32 @@ h1{font-size:clamp(34px,8vw,54px);margin:0;letter-spacing:-1.5px;line-height:1}
 .c3 .dice i{border-radius:50%;margin:2px}
 .c3 .dice i.on{background:#12404d}
 #frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#f6efe2;z-index:50}
+/* La Oca */
+.c4{background:#2f6b3c}
+.c4 .art{background:#24552f;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(3,1fr);gap:3px;padding:8px}
+.c4 .art i{border-radius:6px;background:#fff7e6}
+.c4 .art i:nth-child(odd){background:#f3e6c8}
+.c4 .art i.o{background:#ffe9a3;display:flex;align-items:center;justify-content:center}
+.c4 .art i.o svg{width:70%;height:70%}
+.c4 .art i.m{background:#ffc93c}
+/* Parchís de Animales */
+.c5{background:#3b2f63}
+.c5 .art{background:#4d3f80;display:flex;align-items:center;justify-content:center}
+.c5 .cross{position:relative;width:132px;height:132px}
+.c5 .cross b{position:absolute;border-radius:8px}
+.c5 .cross b:nth-child(1){left:48px;top:0;width:36px;height:48px;background:#f2c029}
+.c5 .cross b:nth-child(2){left:84px;top:48px;width:48px;height:36px;background:#2e7fd9}
+.c5 .cross b:nth-child(3){left:48px;top:84px;width:36px;height:48px;background:#e4472e}
+.c5 .cross b:nth-child(4){left:0;top:48px;width:48px;height:36px;background:#2f9e62}
+.c5 .cross b:nth-child(5){left:48px;top:48px;width:36px;height:36px;background:#fff7e6;border-radius:4px}
+.c5 .cross span{position:absolute;font-size:26px;line-height:1}
 footer{margin-top:26px;color:var(--soft);font-size:13px;line-height:1.4}
 </style>
 </head>
 <body>
 <main>
   <h1>Tarde de Juegos</h1>
-  <p class="lead">Tres juegos para la familia. Se abren en el navegador, sin instalar nada, y cada dispositivo guarda su propio progreso.</p>
+  <p class="lead">Cinco juegos para la familia. Se abren en el navegador, sin instalar nada, y cada dispositivo guarda su propio progreso.</p>
   <div class="grid">
     <a class="card c1" href="notas/index.html">
       <div class="art">
@@ -71,6 +90,14 @@ footer{margin-top:26px;color:var(--soft);font-size:13px;line-height:1.4}
         <div class="dice"><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i></div>
       </div>
       <div class="body"><h2>Rumbo y Fortuna</h2><p>Tira el dado, compra puertos y cobra peajes por el archipiélago.</p><span class="tag">2 a 4 jugadores · tablero</span></div>
+    </a>
+    <a class="card c4" href="oca/index.html">
+      <div class="art"><i></i><i></i><i class="o"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="23" cy="27" rx="12" ry="8" fill="#fff" stroke="#4b5a63" stroke-width="2"/><path d="M14 27C10 19 12 13 14 9" fill="none" stroke="#4b5a63" stroke-width="7.5" stroke-linecap="round"/><path d="M14 27C10 19 12 13 14 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="14.5" cy="8.5" r="4" fill="#fff" stroke="#4b5a63" stroke-width="2"/><path d="M18 7.3l7 1.6-7 2z" fill="#f08a24"/><circle cx="15.2" cy="7.6" r="1" fill="#17323b"/><path d="M20 35v3.5M26 35v3.5" stroke="#f08a24" stroke-width="2" stroke-linecap="round"/></svg></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="o"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="23" cy="27" rx="12" ry="8" fill="#fff" stroke="#4b5a63" stroke-width="2"/><path d="M14 27C10 19 12 13 14 9" fill="none" stroke="#4b5a63" stroke-width="7.5" stroke-linecap="round"/><path d="M14 27C10 19 12 13 14 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="14.5" cy="8.5" r="4" fill="#fff" stroke="#4b5a63" stroke-width="2"/><path d="M18 7.3l7 1.6-7 2z" fill="#f08a24"/><circle cx="15.2" cy="7.6" r="1" fill="#17323b"/><path d="M20 35v3.5M26 35v3.5" stroke="#f08a24" stroke-width="2" stroke-linecap="round"/></svg></i><i></i><i></i><i></i><i class="o"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="23" cy="27" rx="12" ry="8" fill="#fff" stroke="#4b5a63" stroke-width="2"/><path d="M14 27C10 19 12 13 14 9" fill="none" stroke="#4b5a63" stroke-width="7.5" stroke-linecap="round"/><path d="M14 27C10 19 12 13 14 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="14.5" cy="8.5" r="4" fill="#fff" stroke="#4b5a63" stroke-width="2"/><path d="M18 7.3l7 1.6-7 2z" fill="#f08a24"/><circle cx="15.2" cy="7.6" r="1" fill="#17323b"/><path d="M20 35v3.5M26 35v3.5" stroke="#f08a24" stroke-width="2" stroke-linecap="round"/></svg></i><i></i><i></i><i></i><i class="m"></i></div>
+      <div class="body"><h2>La Oca</h2><p>De oca a oca y tiro porque me toca. El juego de siempre, con sus 63 casillas.</p><span class="tag">2 a 6 jugadores · clásico</span></div>
+    </a>
+    <a class="card c5" href="parchis/index.html">
+      <div class="art"><div class="cross"><b></b><b></b><b></b><b></b><b></b><span style="left:-30px;top:-6px">🐥</span><span style="right:-30px;top:-6px">🐬</span><span style="right:-30px;bottom:-6px">🐞</span><span style="left:-30px;bottom:-6px">🐸</span></div></div>
+      <div class="body"><h2>Parchís de Animales</h2><p>Saca ficha con un 5, come y cuenta 20. Las fichas son animales.</p><span class="tag">2 a 6 jugadores · clásico</span></div>
     </a>
   </div>
   <footer>Para tenerlos a mano como una app: abre esta página y usa «Añadir a pantalla de inicio» en el menú del navegador.</footer>

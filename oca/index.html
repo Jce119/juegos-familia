@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23e4572e%27/%3E%3Crect x=%2716%27 y=%2716%27 width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2725%27 cy=%2725%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2739%27 cy=%2739%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2f6b3c">
+<title>La Oca</title>
+<meta name="claude:search" content="La Oca es el juego de mesa tradicional de 63 casillas en espiral para 2 a 6 jugadores en el mismo dispositivo, con fichas de animales y rivales automáticos opcionales. Se tira un dado y se avanza; las ocas, los puentes y los dados dan otra tirada, y la posada, el pozo, la cárcel, el laberinto y la calavera retrasan. Tablero en verdes y cremas. Juego de la oca clásico para toda la familia.">
+<style>
+:root{--green:#2f6b3c;--green2:#3f8a4f;--cream:#fff7e6;--cream2:#f3e6c8;--ink:#23351f;--soft:#66755f;--coral:#e4572e;
+ --b:min(calc(100vw - 12px),calc(100vh - 306px),680px)}
+@supports (height:100dvh){:root{--b:min(calc(100vw - 12px),calc(100dvh - 306px),680px)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--green);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+input{font:inherit;-webkit-user-select:text;user-select:text}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 6px 6px;gap:6px}
+#app>*{width:var(--b);flex:none}
+
+.top{display:flex;align-items:center;gap:8px;height:34px;color:#fff}
+.back{color:#cfe8d2;text-decoration:none;font-size:14px}
+.top h1{flex:1;margin:0;font-size:19px;letter-spacing:-.3px}
+#newBtn,.fs{background:rgba(255,255,255,.16);color:#fff;border-radius:9px;font-size:12.5px;font-weight:700}
+#newBtn{padding:6px 9px}
+.fs{width:30px;height:30px;display:flex;align-items:center;justify-content:center;flex:none}
+
+#board{height:var(--b);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);background:#24552f;border-radius:12px;padding:3px;gap:2px}
+.c{position:relative;border-radius:6px;background:var(--cream);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.c.alt{background:var(--cream2)}
+.c .num{position:absolute;left:3px;top:1px;font-size:calc(var(--b)*.022);font-weight:800;color:#9a8a66}
+.c .ico{font-size:calc(var(--b)*.058);line-height:1}
+.c .ico svg{width:calc(var(--b)*.085);height:calc(var(--b)*.085);display:block}
+.c.oca{background:#ffe9a3}
+.c.puente{background:#bfe3f2}
+.c.dados{background:#e3d3f7}
+.c.posada{background:#f3cfa5}
+.c.pozo{background:#b9c7d6}
+.c.laberinto{background:#bfead0}
+.c.carcel{background:#c9c9c9}
+.c.calavera{background:#3b3b46}
+.c.calavera .num{color:#aaa}
+.c.meta{background:#ffc93c}
+.c.salida{background:#9fdc9f}
+.c.here{outline:3px solid var(--coral);outline-offset:-3px}
+.tk{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;pointer-events:none}
+.tok{width:calc(var(--b)*.062);height:calc(var(--b)*.062);border-radius:50%;background:#fff;border:2.5px solid;display:flex;align-items:center;justify-content:center;font-size:calc(var(--b)*.034);line-height:1;margin:calc(var(--b)*-.006);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.tk.many .tok{width:calc(var(--b)*.05);height:calc(var(--b)*.05);font-size:calc(var(--b)*.027)}
+.tok.hop{animation:hop .2s}
+@keyframes hop{50%{transform:translateY(-28%) scale(1.15)}}
+
+#panel{background:var(--cream);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:150px}
+.prow2{display:flex;gap:10px;align-items:center}
+.die{width:64px;height:64px;flex:none;background:#fff;border-radius:14px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px;box-shadow:0 4px 0 #cdbb8f;border:1px solid #e6d7b0}
+.die i{border-radius:50%;background:var(--ink);margin:13%;visibility:hidden}
+.die i.on{visibility:visible}
+.die.rolling{animation:roll .14s infinite}
+@keyframes roll{50%{transform:rotate(12deg) scale(1.06)}}
+.txt{flex:1;min-width:0}
+#turn{font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px}
+#turn .tok{width:26px;height:26px;font-size:14px;margin:0;box-shadow:none}
+#log{font-size:12px;color:var(--soft);line-height:1.2;min-height:1.2em}
+#msg{font-size:14px;font-weight:700;line-height:1.25;min-height:2.5em}
+#acts{display:flex;gap:6px;min-height:42px}
+#acts button{flex:1;padding:11px 4px;border-radius:11px;background:var(--cream2);font-weight:800;font-size:14.5px;box-shadow:0 3px 0 #cdbb8f}
+#acts button.pri{background:var(--coral);color:#fff;box-shadow:0 3px 0 #a8391a}
+#acts button:active{transform:translateY(2px);box-shadow:none}
+
+#players{display:grid;gap:4px}
+.pl{min-width:0;background:rgba(255,255,255,.12);border-radius:10px;padding:4px 7px;color:#fff;border:2px solid transparent;display:flex;align-items:center;gap:6px;height:34px;overflow:hidden}
+.pl.on{background:#fff;color:var(--ink)}
+.pl .n{flex:1;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .m{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+
+.overlay{position:fixed;inset:0;background:rgba(20,50,28,.93);z-index:30;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.sheet{background:var(--cream);border-radius:20px;padding:18px;width:min(430px,100%);max-height:100%;overflow:auto}
+.sheet h2{margin:0 0 2px;font-size:26px;letter-spacing:-.4px}
+.sheet p{margin:0 0 10px;color:var(--soft);font-size:13.5px;line-height:1.3}
+.lbl{font-size:12px;font-weight:800;color:var(--soft);margin:10px 0 5px;text-transform:uppercase;letter-spacing:.4px}
+.seg{display:flex;gap:5px}
+.seg button{flex:1;padding:10px 2px;border-radius:10px;background:var(--cream2);font-weight:800;font-size:14px}
+.seg button.on{background:var(--green2);color:#fff}
+.prow{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.prow .tok{flex:none;width:36px;height:36px;font-size:18px;margin:0;box-shadow:none}
+.prow input{flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:2px solid var(--cream2);background:#fff;color:var(--ink);font-weight:700}
+.prow button{padding:9px 6px;border-radius:10px;background:var(--cream2);font-weight:800;font-size:12.5px;width:92px}
+.prow button.cpu{background:var(--ink);color:#fff}
+.big{width:100%;margin-top:14px;padding:14px;border-radius:13px;background:var(--coral);color:#fff;font-weight:800;font-size:16px}
+.rank{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#fff;border-radius:11px;margin-bottom:6px;font-weight:800}
+.rank .pos{width:22px;text-align:center}
+.rank .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .tok{width:30px;height:30px;font-size:15px;margin:0;flex:none;box-shadow:none}
+details{margin-top:10px;font-size:13px;color:var(--soft)}
+details summary{font-weight:800;color:var(--ink)}
+details ul{margin:6px 0 0;padding-left:18px}
+details li{margin:3px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><a class="back" href="../index.html">‹ Juegos</a><h1>La Oca</h1><button id="newBtn">Nueva</button><button class="fs" type="button" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+  <div id="board"></div>
+  <div id="panel">
+    <div class="prow2">
+      <div class="die" id="die"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="txt"><div id="turn"></div><div id="msg"></div><div id="log"></div></div>
+    </div>
+    <div id="acts"></div>
+  </div>
+  <div id="players"></div>
+</div>
+
+<div class="overlay" id="setup" hidden>
+  <div class="sheet">
+    <h2>La Oca</h2>
+    <p>El juego de siempre: 63 casillas en espiral. Gana quien llegue primero al jardín de la oca.</p>
+    <div class="lbl">Jugadores</div>
+    <div class="seg" id="segN"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button></div>
+    <div class="lbl">Quién juega</div>
+    <div id="prows"></div>
+    <button class="big" id="go">Empezar</button>
+    <details>
+      <summary>Reglas</summary>
+      <ul>
+        <li><b>Oca:</b> de oca a oca y tiro porque me toca. Saltas a la siguiente oca y vuelves a tirar.</li>
+        <li><b>Puente</b> (6 y 12): pasas al otro puente y vuelves a tirar.</li>
+        <li><b>Dados</b> (26 y 53): pasas a los otros dados y vuelves a tirar.</li>
+        <li><b>Posada</b> (19): un turno sin tirar.</li>
+        <li><b>Pozo</b> (31) y <b>cárcel</b> (52): dos turnos sin tirar.</li>
+        <li><b>Laberinto</b> (42): vuelves a la 30. <b>Calavera</b> (58): vuelves a la 1.</li>
+        <li>Hay que caer justo en la 63; lo que sobre se retrocede.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<div class="overlay" id="end" hidden>
+  <div class="sheet">
+    <h2 id="endTitle"></h2>
+    <p>Así han quedado:</p>
+    <div id="ranking"></div>
+    <button class="big" id="again">Otra partida</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const N=8, LAST=63;
+const TOK=['🐶','🐱','🐰','🐸','🐼','🦊'], COL=['#e4572e','#2e7fd9','#8a4fc7','#2f9e62','#30363d','#f08a24'];
+const GOOSE='<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="23" cy="27" rx="12" ry="8" fill="#fff" stroke="#4b5a63" stroke-width="2"/><path d="M14 27C10 19 12 13 14 9" fill="none" stroke="#4b5a63" stroke-width="7.5" stroke-linecap="round"/><path d="M14 27C10 19 12 13 14 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="14.5" cy="8.5" r="4" fill="#fff" stroke="#4b5a63" stroke-width="2"/><path d="M18 7.3l7 1.6-7 2z" fill="#f08a24"/><circle cx="15.2" cy="7.6" r="1" fill="#17323b"/><path d="M20 35v3.500M26 35v3.500" stroke="#f08a24" stroke-width="2" stroke-linecap="round"/></svg>';
+const OCAS=[5,9,14,18,23,27,32,36,41,45,50,54,59];
+const SPEC={0:{t:'salida',e:'🚩',n:'Salida'},6:{t:'puente',e:'🌉',n:'Puente'},12:{t:'puente',e:'🌉',n:'Puente'},
+  19:{t:'posada',e:'🏠',n:'Posada'},26:{t:'dados',e:'🎲',n:'Dados'},53:{t:'dados',e:'🎲',n:'Dados'},
+  31:{t:'pozo',e:'🕳️',n:'Pozo'},42:{t:'laberinto',e:'🌀',n:'Laberinto'},52:{t:'carcel',e:'🔒',n:'Cárcel'},
+  58:{t:'calavera',e:'💀',n:'Calavera'},63:{t:'meta',e:'🏆',n:'Jardín de la oca'}};
+OCAS.forEach(i=>SPEC[i]={t:'oca',n:'Oca'});
+
+// Recorrido en espiral: empieza abajo a la izquierda y gira hacia dentro
+function spiral(n){
+  const seen=Array.from({length:n},()=>Array(n).fill(false)), out=[];
+  let r=n-1,c=0,dr=0,dc=1;
+  for(let i=0;i<n*n;i++){
+    out.push([r,c]); seen[r][c]=true;
+    let nr=r+dr,nc=c+dc;
+    if(nr<0||nr>=n||nc<0||nc>=n||seen[nr][nc]){[dr,dc]=[-dc,dr];nr=r+dr;nc=c+dc;}
+    r=nr;c=nc;
+  }
+  return out;
+}
+const POS=spiral(N);
+
+// --- Estado ---
+const KEY='la-oca-v1';
+let S=null, GEN=0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function clearSave(){try{localStorage.removeItem(KEY);}catch(e){}}
+function load(){
+  try{const r=JSON.parse(localStorage.getItem(KEY)); if(r&&r.v===1&&Array.isArray(r.players)&&r.players.length>=2) return r;}catch(e){}
+  return null;
+}
+
+// --- Tablero ---
+const board=$('#board'), cellEls=[];
+POS.forEach(([r,c],i)=>{
+  const sp=SPEC[i], d=document.createElement('div');
+  d.className='c'+(i%2?' alt':'')+(sp?' '+sp.t:'');
+  d.style.gridRow=r+1; d.style.gridColumn=c+1;
+  d.innerHTML=(i?'<span class="num">'+i+'</span>':'')+(sp?'<span class="ico">'+(sp.t==='oca'?GOOSE:sp.e)+'</span>':'')+'<div class="tk"></div>';
+  d.onclick=()=>{ if(sp) log(i+' · '+sp.n+': '+RULE[sp.t]); };
+  board.appendChild(d); cellEls.push(d);
+});
+const RULE={salida:'aquí empieza todo.',oca:'saltas a la siguiente oca y vuelves a tirar.',puente:'pasas al otro puente y vuelves a tirar.',
+  dados:'pasas a los otros dados y vuelves a tirar.',posada:'un turno sin tirar.',pozo:'dos turnos sin tirar.',carcel:'dos turnos sin tirar.',
+  laberinto:'vuelves a la casilla 30.',calavera:'vuelves a la casilla 1.',meta:'hay que caer justo aquí para ganar.'};
+
+function mkTok(pi,hop){
+  const t=document.createElement('span'); t.className='tok'+(hop?' hop':'');
+  t.style.borderColor=COL[S.players[pi].tok]; t.textContent=TOK[S.players[pi].tok]; return t;
+}
+function renderTokens(hop){
+  cellEls.forEach(d=>{const k=d.querySelector('.tk');k.innerHTML='';k.classList.remove('many');d.classList.remove('here');});
+  const count={};
+  S.players.forEach((p,pi)=>{
+    const k=cellEls[p.pos].querySelector('.tk');
+    k.appendChild(mkTok(pi,hop===pi)); count[p.pos]=(count[p.pos]||0)+1;
+    if(count[p.pos]>2) k.classList.add('many');
+  });
+  if(S.players[S.turn]) cellEls[S.players[S.turn].pos].classList.add('here');
+}
+function renderPlayers(){
+  const box=$('#players'), n=S.players.length; box.innerHTML='';
+  box.style.gridTemplateColumns='repeat('+(n<=4?n:3)+',1fr)';
+  S.players.forEach((p,pi)=>{
+    const d=document.createElement('div'); d.className='pl'+(pi===S.turn?' on':''); d.style.borderColor=COL[p.tok];
+    const a=document.createElement('span'); a.textContent=p.skip>0?'💤':TOK[p.tok];
+    const b=document.createElement('span'); b.className='n'; b.textContent=p.name;
+    const c=document.createElement('span'); c.className='m'; c.textContent=p.pos;
+    d.appendChild(a); d.appendChild(b); d.appendChild(c); box.appendChild(d);
+  });
+}
+function renderAll(){renderTokens();renderPlayers();}
+
+const FACES={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function face(n){$('#die').querySelectorAll('i').forEach((el,k)=>el.classList.toggle('on',FACES[n].includes(k)));}
+async function rollDie(){
+  const die=$('#die'); die.classList.add('rolling');
+  for(let k=0;k<9;k++){face(1+Math.floor(Math.random()*6));await sleep(70);}
+  const n=1+Math.floor(Math.random()*6); face(n); die.classList.remove('rolling');
+  await sleep(250); return n;
+}
+function setTurn(pi){
+  const p=S.players[pi], t=$('#turn'); t.innerHTML='';
+  t.appendChild(mkTok(pi));
+  const n=document.createElement('span'); n.textContent=p.name+(p.cpu?' (automático)':''); t.appendChild(n);
+}
+const log=txt=>{$('#log').textContent=txt;};
+// Muestra un mensaje y espera la pulsación. Los jugadores automáticos siguen solos.
+function ask(p,msg,label){
+  $('#msg').textContent=msg;
+  const box=$('#acts'); box.innerHTML='';
+  if(p&&p.cpu) return sleep(1000);
+  return new Promise(res=>{
+    const b=document.createElement('button'); b.className='pri'; b.textContent=label||'Seguir';
+    b.onclick=()=>{box.innerHTML='';res();};
+    box.appendChild(b);
+  });
+}
+
+// --- Movimiento ---
+async function walk(pi,steps,gen){            // avanza paso a paso; al pasarse de la 63 retrocede lo que sobre
+  const p=S.players[pi]; let dir=1, bounced=false;
+  for(let k=0;k<steps;k++){
+    if(p.pos===LAST&&dir===1){dir=-1;bounced=true;}
+    p.pos+=dir;
+    renderTokens(pi); renderPlayers();
+    await sleep(190);
+    if(gen!==GEN) return false;
+  }
+  return bounced;
+}
+async function jump(pi,to,gen){
+  await sleep(250); if(gen!==GEN) return;
+  S.players[pi].pos=to; renderTokens(pi); renderPlayers();
+  await sleep(350);
+}
+
+// Juega el turno completo de un jugador. Devuelve true si ha ganado.
+async function turn(pi,gen){
+  const p=S.players[pi];
+  if(p.skip>0){
+    p.skip--; renderPlayers();
+    await ask(p,p.name+' sigue '+p.why+' y no tira.'+(p.skip?' Le queda'+(p.skip>1?'n ':' ')+p.skip+' turno'+(p.skip>1?'s':'')+'.':' La próxima vez ya tira.'));
+    return false;
+  }
+  let first=true;
+  for(;;){
+    await ask(p,first?'Le toca a '+p.name+'.':p.name+' vuelve a tirar.','Tirar el dado');
+    if(gen!==GEN) return false;
+    first=false;
+    const d=await rollDie(); if(gen!==GEN) return false;
+    const bounced=await walk(pi,d,gen); if(gen!==GEN) return false;
+    const sq=p.pos, sp=SPEC[sq], pre=bounced?'Se pasa de la 63 y retrocede. ':'';
+    if(sq===LAST) return true;
+    if(!sp||sp.t==='salida'){log(p.name+' saca un '+d+' y va a la '+sq+'.'+(bounced?' (Se pasó y retrocedió.)':''));return false;}
+    if(sp.t==='oca'){
+      const nx=OCAS[OCAS.indexOf(sq)+1]||LAST;
+      await ask(p,pre+'¡Oca! De oca a oca y tiro porque me toca.'); if(gen!==GEN) return false;
+      await jump(pi,nx,gen); if(gen!==GEN) return false;
+      if(nx===LAST) return true;
+      continue;
+    }
+    if(sp.t==='puente'){
+      await ask(p,pre+'¡Puente! De puente a puente y tiro porque me lleva la corriente.'); if(gen!==GEN) return false;
+      await jump(pi,sq===6?12:6,gen); if(gen!==GEN) return false;
+      continue;
+    }
+    if(sp.t==='dados'){
+      await ask(p,pre+'¡Dados! De dado a dado y tiro porque me ha tocado.'); if(gen!==GEN) return false;
+      await jump(pi,sq===26?53:26,gen); if(gen!==GEN) return false;
+      continue;
+    }
+    if(sp.t==='posada'){p.skip=1;p.why='descansando en la posada';renderPlayers();await ask(p,pre+'Posada: '+p.name+' se queda a descansar un turno.');return false;}
+    if(sp.t==='pozo'){p.skip=2;p.why='en el pozo';renderPlayers();await ask(p,pre+'¡Al pozo! '+p.name+' pasa dos turnos sin tirar.');return false;}
+    if(sp.t==='carcel'){p.skip=2;p.why='en la cárcel';renderPlayers();await ask(p,pre+'¡A la cárcel! '+p.name+' pasa dos turnos sin tirar.');return false;}
+    if(sp.t==='laberinto'){
+      await ask(p,pre+'Laberinto: '+p.name+' se pierde y vuelve a la casilla 30.'); if(gen!==GEN) return false;
+      await jump(pi,30,gen); return false;
+    }
+    if(sp.t==='calavera'){
+      await ask(p,pre+'¡La calavera! '+p.name+' vuelve a la casilla 1.'); if(gen!==GEN) return false;
+      await jump(pi,1,gen); return false;
+    }
+    return false;
+  }
+}
+
+async function run(gen){
+  while(gen===GEN){
+    save(); renderAll();
+    const pi=S.turn; setTurn(pi);
+    const won=await turn(pi,gen);
+    if(gen!==GEN) return;
+    if(won){finish(pi);return;}
+    S.turn=(S.turn+1)%S.players.length;
+  }
+}
+
+function finish(winner){
+  clearSave(); renderAll();
+  const order=S.players.map((p,pi)=>({p,pi})).sort((a,b)=>(b.pi===winner)-(a.pi===winner)||b.p.pos-a.p.pos);
+  $('#endTitle').textContent='¡Gana '+S.players[winner].name+'!';
+  const box=$('#ranking'); box.innerHTML='';
+  order.forEach((o,k)=>{
+    const d=document.createElement('div'); d.className='rank';
+    const pos=document.createElement('span'); pos.className='pos'; pos.textContent=['🥇','🥈','🥉','4','5','6'][k];
+    const nm=document.createElement('span'); nm.className='nm'; nm.textContent=o.p.name;
+    const w=document.createElement('span'); w.textContent='casilla '+o.p.pos;
+    d.appendChild(pos); d.appendChild(mkTok(o.pi)); d.appendChild(nm); d.appendChild(w); box.appendChild(d);
+  });
+  $('#end').hidden=false;
+}
+
+// --- Preparación ---
+let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false]};
+try{const c=JSON.parse(localStorage.getItem(KEY+'-cfg')); if(c&&c.names&&c.names.length===6&&c.cpu) cfg=c;}catch(e){}
+function renderSetup(){
+  document.querySelectorAll('#segN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===cfg.n));
+  const box=$('#prows'); box.innerHTML='';
+  for(let k=0;k<cfg.n;k++){
+    const row=document.createElement('div'); row.className='prow';
+    const tk=document.createElement('span'); tk.className='tok'; tk.style.borderColor=COL[k]; tk.textContent=TOK[k];
+    const inp=document.createElement('input'); inp.id='pname'+k; inp.maxLength=12; inp.placeholder='Jugador '+(k+1); inp.value=cfg.names[k]||''; inp.autocomplete='off';
+    inp.oninput=()=>{cfg.names[k]=inp.value;};
+    const tg=document.createElement('button'); tg.type='button';
+    const paint=()=>{tg.textContent=cfg.cpu[k]?'Automático':'Persona';tg.className=cfg.cpu[k]?'cpu':'';};
+    tg.onclick=()=>{cfg.cpu[k]=!cfg.cpu[k];paint();}; paint();
+    row.appendChild(tk); row.appendChild(inp); row.appendChild(tg); box.appendChild(row);
+  }
+}
+document.querySelectorAll('#segN button').forEach(b=>b.onclick=()=>{cfg.n=+b.dataset.n;renderSetup();});
+function openSetup(){GEN++;$('#end').hidden=true;renderSetup();$('#setup').hidden=false;}
+$('#go').onclick=()=>{
+  try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}
+  const players=[];
+  for(let k=0;k<cfg.n;k++) players.push({name:(cfg.names[k]||'').trim()||('Jugador '+(k+1)),tok:k,cpu:!!cfg.cpu[k],pos:0,skip:0,why:''});
+  S={v:1,players,turn:0};
+  $('#setup').hidden=true; log('Toca una casilla especial para ver qué hace.'); face(1);
+  run(++GEN);
+};
+$('#again').onclick=openSetup;
+let newArmed=0;
+$('#newBtn').onclick=()=>{
+  const b=$('#newBtn');
+  if(!newArmed){b.textContent='¿Seguro?';newArmed=setTimeout(()=>{newArmed=0;b.textContent='Nueva';},2500);return;}
+  clearTimeout(newArmed); newArmed=0; b.textContent='Nueva';
+  clearSave(); openSetup();
+};
+
+// --- Arranque: retoma la partida guardada si la hay ---
+face(1);
+S=load();
+if(S){log('Partida retomada.');run(++GEN);}
+else{S={v:1,players:[],turn:0};renderPlayers();openSetup();}
+})();
+</script>
+<script>
+// Si el juego se abre incrustado desde la portada, "‹ Juegos" cierra el marco en vez de navegar.
+(function(){var b=document.querySelector('a.back');
+if(b&&location.hash==='#hub'&&window.parent!==window){b.addEventListener('click',function(e){e.preventDefault();window.parent.postMessage('tdj-close','*');});}})();
+</script>
+<script>
+// Pantalla completa: el botón solo aparece donde el navegador lo permite (en iPhone no existe esta función).
+(function(){
+  var d=document, el=d.documentElement, btns=d.querySelectorAll('.fs');
+  var req=el.requestFullscreen||el.webkitRequestFullscreen, exit=d.exitFullscreen||d.webkitExitFullscreen;
+  var ok=req&&(d.fullscreenEnabled||d.webkitFullscreenEnabled);
+  btns.forEach(function(b){
+    if(!ok){b.hidden=true;return;}
+    b.addEventListener('click',function(){
+      try{var on=d.fullscreenElement||d.webkitFullscreenElement, p=on?exit.call(d):req.call(el); if(p&&p.catch) p.catch(function(){});}catch(e){}
+    });
+  });
+})();
+</script>
+</body>
+</html>

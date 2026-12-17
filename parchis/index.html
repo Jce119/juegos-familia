@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23e4572e%27/%3E%3Crect x=%2716%27 y=%2716%27 width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2725%27 cy=%2725%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2739%27 cy=%2739%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%273.5%27 fill=%27%2317323b%27/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3b2f63">
+<title>Parchís de Animales</title>
+<meta name="claude:search" content="Parchís de Animales es el parchís tradicional para 2 a 6 jugadores en el mismo dispositivo, con fichas de animales y rivales automáticos opcionales. Se tira un dado, se sacan fichas con un 5, se come a los rivales para contar 20 y se llevan las fichas a la meta. El tablero tiene cuatro brazos o seis según los jugadores, sobre fondo morado. Juego de mesa clásico para toda la familia.">
+<style>
+:root{--bg:#3b2f63;--bg2:#4d3f80;--cream:#fff7e6;--cream2:#efe3cc;--ink:#2a2340;--soft:#6c6485;--coral:#e4572e;--u:20px;
+ --b:min(calc(100vw - 8px),calc(100vh - 272px),780px)}
+@supports (height:100dvh){:root{--b:min(calc(100vw - 8px),calc(100dvh - 272px),780px)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+input{font:inherit;-webkit-user-select:text;user-select:text}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 4px 6px;gap:6px}
+#app>*{width:var(--b);flex:none}
+
+.top{display:flex;align-items:center;gap:8px;height:34px;color:#fff}
+.back{color:#d5ccf2;text-decoration:none;font-size:14px}
+.top h1{flex:1;margin:0;font-size:18px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#newBtn,.fs{background:rgba(255,255,255,.16);color:#fff;border-radius:9px;font-size:12.5px;font-weight:700}
+#newBtn{padding:6px 9px}
+.fs{width:30px;height:30px;display:flex;align-items:center;justify-content:center;flex:none}
+
+#board{height:var(--b);position:relative}
+#board svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tok{position:absolute;width:calc(var(--u)*1.02);height:calc(var(--u)*1.02);margin:calc(var(--u)*-.51) 0 0 calc(var(--u)*-.51);border-radius:50%;border:calc(var(--u)*.09) solid;background:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*.62);line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.45);transition:left .08s linear,top .08s linear;z-index:2}
+.tok.fin{transform:scale(.7);z-index:1}
+.tok.can{z-index:6;animation:can .7s infinite;cursor:pointer}
+.tok.can::after{content:'';position:absolute;inset:-11px;border-radius:50%}
+@keyframes can{50%{transform:scale(1.28);box-shadow:0 0 0 calc(var(--u)*.16) #fff,0 0 0 calc(var(--u)*.3) rgba(0,0,0,.55)}}
+
+#panel{background:var(--cream);border-radius:14px;padding:9px 10px;display:flex;flex-direction:column;gap:7px;min-height:128px}
+.prow2{display:flex;gap:10px;align-items:center}
+.die{width:56px;height:56px;flex:none;background:#fff;border-radius:13px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;box-shadow:0 4px 0 #cdbb8f;border:1px solid #e6d7b0}
+.die i{border-radius:50%;background:var(--ink);margin:13%;visibility:hidden}
+.die i.on{visibility:visible}
+.die.rolling{animation:roll .14s infinite}
+@keyframes roll{50%{transform:rotate(12deg) scale(1.06)}}
+.txt{flex:1;min-width:0}
+#turn{font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px}
+.chip{width:24px;height:24px;border-radius:50%;border:3px solid;background:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;flex:none}
+#msg{font-size:13.5px;font-weight:700;line-height:1.22;min-height:2.45em}
+#log{font-size:11.5px;color:var(--soft);line-height:1.2;min-height:1.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#acts{display:flex;gap:6px;min-height:40px}
+#acts button{flex:1;padding:10px 4px;border-radius:11px;background:var(--coral);color:#fff;font-weight:800;font-size:14.5px;box-shadow:0 3px 0 #a8391a}
+#acts button:active{transform:translateY(2px);box-shadow:none}
+
+#players{display:grid;gap:4px}
+.pl{min-width:0;background:rgba(255,255,255,.12);border-radius:10px;padding:4px 7px;color:#fff;border:2px solid transparent;display:flex;align-items:center;gap:5px;height:34px;overflow:hidden}
+.pl.on{background:#fff;color:var(--ink)}
+.pl .n{flex:1;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .m{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.overlay{position:fixed;inset:0;background:rgba(36,28,66,.94);z-index:30;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.sheet{background:var(--cream);border-radius:20px;padding:18px;width:min(430px,100%);max-height:100%;overflow:auto}
+.sheet h2{margin:0 0 2px;font-size:25px;letter-spacing:-.4px}
+.sheet p{margin:0 0 10px;color:var(--soft);font-size:13.5px;line-height:1.3}
+.lbl{font-size:12px;font-weight:800;color:var(--soft);margin:10px 0 5px;text-transform:uppercase;letter-spacing:.4px}
+.seg{display:flex;gap:5px}
+.seg button{flex:1;padding:10px 2px;border-radius:10px;background:var(--cream2);font-weight:800;font-size:14px}
+.seg button.on{background:var(--bg2);color:#fff}
+.prow{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.prow .chip{width:36px;height:36px;font-size:19px}
+.prow input{flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:2px solid var(--cream2);background:#fff;color:var(--ink);font-weight:700}
+.prow button{padding:9px 6px;border-radius:10px;background:var(--cream2);font-weight:800;font-size:12.5px;width:92px}
+.prow button.cpu{background:var(--ink);color:#fff}
+.big{width:100%;margin-top:14px;padding:14px;border-radius:13px;background:var(--coral);color:#fff;font-weight:800;font-size:16px}
+.rank{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#fff;border-radius:11px;margin-bottom:6px;font-weight:800}
+.rank .pos{width:22px;text-align:center}
+.rank .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .chip{width:30px;height:30px;font-size:16px}
+details{margin-top:10px;font-size:13px;color:var(--soft)}
+details summary{font-weight:800;color:var(--ink)}
+details ul{margin:6px 0 0;padding-left:18px}
+details li{margin:3px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><a class="back" href="../index.html">‹ Juegos</a><h1>Parchís de Animales</h1><button id="newBtn">Nueva</button><button class="fs" type="button" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+  <div id="board"></div>
+  <div id="panel">
+    <div class="prow2">
+      <div class="die" id="die"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="txt"><div id="turn"></div><div id="msg"></div><div id="log"></div></div>
+    </div>
+    <div id="acts"></div>
+  </div>
+  <div id="players"></div>
+</div>
+
+<div class="overlay" id="setup" hidden>
+  <div class="sheet">
+    <h2>Parchís de Animales</h2>
+    <p>El parchís de toda la vida, con animales por fichas. Gana quien meta antes todas sus fichas en la meta.</p>
+    <div class="lbl">Jugadores</div>
+    <div class="seg" id="segN"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button></div>
+    <div class="lbl">Quién juega</div>
+    <div id="prows"></div>
+    <div class="lbl">Fichas por jugador</div>
+    <div class="seg" id="segT"><button data-t="2">2 · partida corta</button><button data-t="4">4 · clásica</button></div>
+    <button class="big" id="go">Empezar</button>
+    <details>
+      <summary>Reglas</summary>
+      <ul>
+        <li>Con un <b>5</b> sacas una ficha de casa (es obligatorio si puedes).</li>
+        <li>Con un <b>6</b> vuelves a tirar; si no te quedan fichas en casa, cuenta 7. Tres seises seguidos: la última ficha movida vuelve a casa.</li>
+        <li>Si caes donde hay una ficha rival, <b>te la comes</b>: vuelve a su casa y tú cuentas 20 con la ficha que quieras.</li>
+        <li>En los <b>seguros</b> (casillas con círculo) y en las salidas no se puede comer.</li>
+        <li>Dos fichas del mismo color en una casilla forman <b>barrera</b>: nadie puede pasar.</li>
+        <li>Hay que entrar en la <b>meta</b> con la cuenta justa; al llegar cuentas 10 con otra ficha.</li>
+        <li>Con 2 a 4 jugadores el tablero tiene cuatro brazos; con 5 o 6, seis.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<div class="overlay" id="end" hidden>
+  <div class="sheet">
+    <h2 id="endTitle"></h2>
+    <p>Así han quedado:</p>
+    <div id="ranking"></div>
+    <button class="big" id="again">Otra partida</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// Un color y un animal por brazo del tablero
+const COL=['#f2c029','#2e7fd9','#e4472e','#2f9e62','#8a4fc7','#f08a24'];
+const ANI=['🐥','🐬','🐞','🐸','🐙','🦊'];
+const CNAME=['amarillo','azul','rojo','verde','morado','naranja'];
+const ARMS={2:[0,2],3:[0,1,2],4:[0,1,2,3],5:[0,1,2,3,4],6:[0,1,2,3,4,5]};   // qué brazos ocupa cada número de jugadores
+
+// --- Geometría (en "casillas" como unidad; el centro del tablero es 0,0) ---
+// Cada brazo tiene 3 columnas x 8 filas: columnas laterales = recorrido, columna central = pasillo a la meta.
+let N=4, L=68, CIRC=63, META=71, RIN=1.5, H=9.7, T=4;
+function setGeometry(n){
+  N=n; L=17*N; CIRC=L-5; META=CIRC+8;
+  RIN=1.5/Math.tan(Math.PI/N); H=RIN+8.2;
+}
+function g(k,lx,ly){const a=2*Math.PI*k/N,c=Math.cos(a),s=Math.sin(a);return [lx*c-ly*s,lx*s+ly*c];}
+function sqLocal(j){                // casilla j (0..16) del tramo de un brazo -> [columna, fila]
+  if(j<8) return [-1,j+1];          // sube por la columna izquierda
+  if(j===8) return [0,8];           // punta del brazo (entrada al pasillo de ese color)
+  return [1,17-j];                  // baja por la columna derecha
+}
+function sqXY(a){const k=Math.floor(a/17),[c,r]=sqLocal(a%17);return g(k,c,-(RIN+r-.5));}
+const isSafe=a=>{const j=a%17;return j===3||j===8||j===13;};   // seguro, punta y salida
+function homeC(k){
+  const a=2*Math.PI*k/N+Math.PI/N, d=N===4?7.78:7.95;
+  return [Math.sin(a)*d,-Math.cos(a)*d];
+}
+
+// --- Estado ---
+// Posición de una ficha: -1 en casa · 0..CIRC en el recorrido (0 = su salida) · CIRC+1..CIRC+7 pasillo · META
+const KEY='parchis-animales-v1';
+let S=null, GEN=0, pending=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function clearSave(){try{localStorage.removeItem(KEY);}catch(e){}}
+function load(){
+  try{const r=JSON.parse(localStorage.getItem(KEY)); if(r&&r.v===1&&Array.isArray(r.players)&&r.players.length>=2&&(r.N===4||r.N===6)) return r;}catch(e){}
+  return null;
+}
+const absSq=(P,q)=>(P.arm*17+13+q)%L;
+function at(a){                     // fichas que hay en una casilla del recorrido
+  const out=[];
+  S.players.forEach((P,pi)=>P.t.forEach((p,ti)=>{if(p>=0&&p<=CIRC&&absSq(P,p)===a) out.push({pi,ti});}));
+  return out;
+}
+function isBarrier(a){const x=at(a);return x.length>=2&&x[0].pi===x[1].pi;}
+
+// Casilla de destino de una ficha si cuenta n, o -1 si no puede
+function target(pi,ti,n){
+  const P=S.players[pi], p=P.t[ti];
+  if(p<0||p>=META) return -1;
+  const t=p+n; if(t>META) return -1;
+  for(let q=p+1;q<=Math.min(t,CIRC);q++) if(isBarrier(absSq(P,q))) return -1;
+  if(t<=CIRC){ if(at(absSq(P,t)).length>=2) return -1; }
+  else if(t<META){ if(P.t.filter(x=>x===t).length>=2) return -1; }
+  return t;
+}
+function canExit(pi){
+  const P=S.players[pi]; if(!P.t.includes(-1)) return false;
+  const here=at(absSq(P,0));
+  return here.length<2||here.some(o=>o.pi!==pi);
+}
+function options(pi,n,five){
+  const P=S.players[pi];
+  if(five&&canExit(pi)) return [{ti:P.t.indexOf(-1),t:0,exit:true}];
+  return P.t.map((p,ti)=>({ti,t:target(pi,ti,n)})).filter(o=>o.t>=0);
+}
+
+// --- Tablero (SVG generado) ---
+const board=$('#board');
+let tokEls=[];
+function drawBoard(){
+  const used={}; S.players.forEach(P=>used[P.arm]=true);
+  const col=k=>used[k]?COL[k]:'#cfc8b8', ST='stroke="#b3a788" stroke-width=".05"';
+  let s='<svg viewBox="'+(-H)+' '+(-H)+' '+(2*H)+' '+(2*H)+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+  s+=N===4?'<rect x="'+(-H)+'" y="'+(-H)+'" width="'+(2*H)+'" height="'+(2*H)+'" rx=".9" fill="#fff7e6"/>':'<circle r="'+H+'" fill="#fff7e6"/>';
+  for(let k=0;k<N;k++){
+    const [hx,hy]=homeC(k), hr=N===4?3.15:2.08;
+    s+='<circle cx="'+hx+'" cy="'+hy+'" r="'+hr+'" fill="'+col(k)+'"/><circle cx="'+hx+'" cy="'+hy+'" r="'+(hr*.74)+'" fill="#fffdf6"/>';
+  }
+  for(let k=0;k<N;k++){
+    s+='<g transform="rotate('+(360*k/N)+')">';
+    s+='<polygon points="0,0 -1.5,'+(-RIN)+' 1.5,'+(-RIN)+'" fill="'+col(k)+'" '+ST+'/>';
+    for(let r=1;r<=8;r++){
+      const y=-(RIN+r), cy=y+.5;
+      s+='<rect x="-1.5" y="'+y+'" width="1" height="1" fill="#fff" '+ST+'/>';
+      s+='<rect x="-.5" y="'+y+'" width="1" height="1" fill="'+(r===8?'#fff':col(k))+'" '+ST+'/>';
+      s+='<rect x=".5" y="'+y+'" width="1" height="1" fill="'+(r===4?col(k):'#fff')+'" '+ST+'/>';
+      if(r===4) s+='<circle cx="-1" cy="'+cy+'" r=".33" fill="none" stroke="#9c8f70" stroke-width=".09"/><circle cx="1" cy="'+cy+'" r=".33" fill="none" stroke="#fff" stroke-width=".09"/>';
+      if(r===8) s+='<circle cx="0" cy="'+cy+'" r=".33" fill="none" stroke="#9c8f70" stroke-width=".09"/>';
+    }
+    s+='</g>';
+  }
+  s+='</svg>';
+  board.innerHTML=s;
+  tokEls=S.players.map((P,pi)=>P.t.map((p,ti)=>{
+    const d=document.createElement('div'); d.className='tok'; d.dataset.pi=pi; d.dataset.ti=ti;
+    d.style.borderColor=COL[P.arm]; d.textContent=ANI[P.arm];
+    board.appendChild(d); return d;
+  }));
+  fit();
+}
+function fit(){board.style.setProperty('--u',(board.clientWidth/(2*H))+'px');}
+addEventListener('resize',fit);
+
+function tokXY(pi,ti){
+  const P=S.players[pi], p=P.t[ti], k=P.arm;
+  if(p<0){
+    const [hx,hy]=homeC(k), o=N===4?1.0:.68;
+    const slots=T===2?[[-o,0],[o,0]]:[[-o,-o],[o,-o],[-o,o],[o,o]];
+    return [hx+slots[ti][0],hy+slots[ti][1]];
+  }
+  if(p>=META) return g(k,(ti-(T-1)/2)*.42,-RIN*.56);
+  let lx,ly,kk,shared,idx;
+  if(p<=CIRC){
+    const a=absSq(P,p), grp=at(a); kk=Math.floor(a/17);
+    const [c,r]=sqLocal(a%17); lx=c; ly=-(RIN+r-.5);
+    shared=grp.length>1; idx=grp.findIndex(o=>o.pi===pi&&o.ti===ti);
+  }else{
+    kk=k; lx=0; ly=-(RIN+(8-(p-CIRC))-.5);
+    const same=P.t.map((x,i)=>x===p?i:-1).filter(i=>i>=0);
+    shared=same.length>1; idx=same.indexOf(ti);
+  }
+  if(shared) lx+=idx?.24:-.24;
+  return g(kk,lx,ly);
+}
+function renderTokens(){
+  S.players.forEach((P,pi)=>P.t.forEach((p,ti)=>{
+    const [x,y]=tokXY(pi,ti), d=tokEls[pi][ti];
+    d.style.left=((x+H)/(2*H)*100)+'%'; d.style.top=((y+H)/(2*H)*100)+'%';
+    d.classList.toggle('fin',p>=META);
+  }));
+}
+function chip(arm){const c=document.createElement('span');c.className='chip';c.style.borderColor=COL[arm];c.textContent=ANI[arm];return c;}
+function renderPlayers(){
+  const box=$('#players'), n=S.players.length; box.innerHTML='';
+  box.style.gridTemplateColumns='repeat('+(n<=3?n:n===4?2:3)+',1fr)';
+  S.players.forEach((P,pi)=>{
+    const d=document.createElement('div'); d.className='pl'+(pi===S.turn?' on':''); d.style.borderColor=COL[P.arm];
+    const a=document.createElement('span'); a.textContent=ANI[P.arm];
+    const b=document.createElement('span'); b.className='n'; b.textContent=P.name;
+    const c=document.createElement('span'); c.className='m'; c.textContent=P.t.filter(x=>x>=META).length+'/'+T+' en meta';
+    d.appendChild(a); d.appendChild(b); d.appendChild(c); box.appendChild(d);
+  });
+}
+function renderAll(){renderTokens();renderPlayers();}
+
+const FACES={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function face(n){$('#die').querySelectorAll('i').forEach((el,k)=>el.classList.toggle('on',FACES[n].includes(k)));}
+async function rollDie(){
+  const die=$('#die'); die.classList.add('rolling');
+  for(let k=0;k<8;k++){face(1+Math.floor(Math.random()*6));await sleep(70);}
+  const n=1+Math.floor(Math.random()*6); face(n); die.classList.remove('rolling');
+  await sleep(220); return n;
+}
+function setTurn(pi){
+  const P=S.players[pi], t=$('#turn'); t.innerHTML='';
+  t.appendChild(chip(P.arm));
+  const n=document.createElement('span'); n.textContent=P.name+(P.cpu?' (automático)':''); t.appendChild(n);
+}
+const log=txt=>{$('#log').textContent=txt;};
+const say=txt=>{$('#msg').textContent=txt;$('#acts').innerHTML='';};
+// Muestra un mensaje y espera la pulsación. Los jugadores automáticos siguen solos.
+function ask(P,msg,label){
+  say(msg);
+  if(P&&P.cpu) return sleep(900);
+  return new Promise(res=>{
+    const b=document.createElement('button'); b.textContent=label||'Seguir';
+    b.onclick=()=>{$('#acts').innerHTML='';res();};
+    $('#acts').appendChild(b);
+  });
+}
+// El jugador toca la ficha que quiere mover
+function clearCan(){tokEls.forEach(r=>r.forEach(d=>d.classList.remove('can')));}
+function pickToken(pi,opts){
+  return new Promise(res=>{
+    opts.forEach(o=>tokEls[pi][o.ti].classList.add('can'));
+    pending={pi,opts,res};
+  });
+}
+board.addEventListener('click',e=>{
+  const t=e.target.closest('.tok'); if(!t||!pending) return;
+  if(+t.dataset.pi!==pending.pi) return;
+  const o=pending.opts.find(o=>o.ti===+t.dataset.ti); if(!o) return;
+  const res=pending.res; pending=null; clearCan(); res(o);
+});
+// Elección del jugador automático: comer > meta > salir > pasillo > seguro > avanzar
+function cpuPick(pi,opts){
+  const P=S.players[pi]; let best=null,bs=-1;
+  opts.forEach(o=>{
+    let s=o.t*.02+Math.random()*.6;
+    if(o.exit) s+=60;
+    else if(o.t===META) s+=80;
+    else if(o.t>CIRC) s+=25;
+    else{
+      const a=absSq(P,o.t), rivals=at(a).filter(x=>x.pi!==pi).length;
+      if(!isSafe(a)&&rivals) s+=100;
+      if(isSafe(a)) s+=15;
+      const from=P.t[o.ti]; if(from<=CIRC&&!isSafe(absSq(P,from))) s+=5;
+    }
+    if(s>bs){bs=s;best=o;}
+  });
+  return best;
+}
+
+// Mueve la ficha y resuelve la casilla. Devuelve el premio a contar (20 por comer, 10 por meta) o 0.
+async function doMove(pi,o,gen){
+  const P=S.players[pi], from=P.t[o.ti];
+  if(from<0){P.t[o.ti]=0;renderTokens();await sleep(300);}
+  else{
+    const step=o.t-from>10?45:90;
+    for(let q=from+1;q<=o.t;q++){P.t[o.ti]=q;renderTokens();await sleep(step);if(gen!==GEN) return 0;}
+  }
+  if(gen!==GEN) return 0;
+  if(o.t===META){renderAll();log('¡'+P.name+' mete una ficha en la meta!');return 10;}
+  if(o.t<=CIRC){
+    const a=absSq(P,o.t), all=at(a), rivals=all.filter(x=>x.pi!==pi);
+    const eats=rivals.length&&(from<0?all.length>2:!isSafe(a));
+    if(eats){
+      const v=rivals[rivals.length-1], V=S.players[v.pi];
+      V.t[v.ti]=-1; renderAll(); await sleep(350);
+      log(P.name+' se come una ficha de '+V.name+'.');
+      return 20;
+    }
+  }
+  renderAll();
+  return 0;
+}
+
+// Turno completo de un jugador. Devuelve true si ha ganado.
+async function turn(pi,gen){
+  const P=S.players[pi]; let sixes=0, last=-1;
+  for(;;){
+    await ask(P,sixes?P.name+' ha sacado un 6 y vuelve a tirar.':'Le toca a '+P.name+'.','Tirar el dado');
+    if(gen!==GEN) return false;
+    const d=await rollDie(); if(gen!==GEN) return false;
+    if(d===6&&++sixes===3){
+      if(last>=0&&P.t[last]>=0&&P.t[last]<=CIRC){
+        P.t[last]=-1; renderAll();
+        await ask(P,'¡Tres seises seguidos! La última ficha que movió '+P.name+' vuelve a casa.');
+      }else await ask(P,'¡Tres seises seguidos! '+P.name+' pierde el turno.');
+      return false;
+    }
+    const seven=d===6&&!P.t.includes(-1);
+    const queue=[{n:seven?7:d,five:d===5,txt:P.name+' saca un '+d+(seven?' (cuenta 7, no tiene fichas en casa)':'')}];
+    while(queue.length){
+      const m=queue.shift(), opts=options(pi,m.n,m.five);
+      if(!opts.length){
+        await ask(P,m.bonus?P.name+' no puede contar '+m.n+' con ninguna ficha: se pierde.':m.txt+' y no puede mover.');
+        if(gen!==GEN) return false;
+        continue;
+      }
+      let o;
+      if(P.cpu){say(m.txt+'.');await sleep(650);o=cpuPick(pi,opts);}
+      else if(opts.length===1){say(m.txt+(opts[0].exit?' y saca una ficha de casa.':'.'));await sleep(550);o=opts[0];}
+      else{say(m.txt+': toca la ficha que quieres mover.');o=await pickToken(pi,opts);}
+      if(gen!==GEN) return false;
+      const bonus=await doMove(pi,o,gen); if(gen!==GEN) return false;
+      last=o.ti;
+      if(P.t.every(x=>x>=META)) return true;
+      if(bonus) queue.push({n:bonus,bonus:true,txt:P.name+' cuenta '+bonus});
+    }
+    if(d!==6) return false;
+  }
+}
+
+async function run(gen){
+  while(gen===GEN){
+    save(); renderAll();
+    const pi=S.turn; setTurn(pi);
+    const won=await turn(pi,gen);
+    if(gen!==GEN) return;
+    if(won){finish(pi);return;}
+    S.turn=(S.turn+1)%S.players.length;
+  }
+}
+
+function finish(winner){
+  clearSave(); renderAll();
+  const prog=P=>P.t.reduce((s,x)=>s+Math.max(0,x+1),0);
+  const order=S.players.map((P,pi)=>({P,pi})).sort((a,b)=>(b.pi===winner)-(a.pi===winner)||prog(b.P)-prog(a.P));
+  $('#endTitle').textContent='¡Gana '+S.players[winner].name+'!';
+  const box=$('#ranking'); box.innerHTML='';
+  order.forEach((o,k)=>{
+    const d=document.createElement('div'); d.className='rank';
+    const pos=document.createElement('span'); pos.className='pos'; pos.textContent=['🥇','🥈','🥉','4','5','6'][k];
+    const nm=document.createElement('span'); nm.className='nm'; nm.textContent=o.P.name;
+    const w=document.createElement('span'); w.textContent='🏁 '+o.P.t.filter(x=>x>=META).length+'/'+T;
+    d.appendChild(pos); d.appendChild(chip(o.P.arm)); d.appendChild(nm); d.appendChild(w); box.appendChild(d);
+  });
+  $('#end').hidden=false;
+}
+
+function begin(){
+  setGeometry(S.N); T=S.T;
+  drawBoard(); face(1);
+  run(++GEN);
+}
+
+// --- Preparación ---
+let cfg={n:4,t:4,names:['','','','','',''],cpu:[false,false,false,false,false,false]};
+try{const c=JSON.parse(localStorage.getItem(KEY+'-cfg')); if(c&&c.names&&c.names.length===6&&c.cpu) cfg=c;}catch(e){}
+function renderSetup(){
+  document.querySelectorAll('#segN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===cfg.n));
+  document.querySelectorAll('#segT button').forEach(b=>b.classList.toggle('on',+b.dataset.t===cfg.t));
+  const box=$('#prows'); box.innerHTML='';
+  ARMS[cfg.n].forEach((arm,k)=>{
+    const row=document.createElement('div'); row.className='prow';
+    const inp=document.createElement('input'); inp.id='pname'+k; inp.maxLength=12; inp.placeholder='Jugador '+(k+1)+' · '+CNAME[arm]; inp.value=cfg.names[k]||''; inp.autocomplete='off';
+    inp.oninput=()=>{cfg.names[k]=inp.value;};
+    const tg=document.createElement('button'); tg.type='button';
+    const paint=()=>{tg.textContent=cfg.cpu[k]?'Automático':'Persona';tg.className=cfg.cpu[k]?'cpu':'';};
+    tg.onclick=()=>{cfg.cpu[k]=!cfg.cpu[k];paint();}; paint();
+    row.appendChild(chip(arm)); row.appendChild(inp); row.appendChild(tg); box.appendChild(row);
+  });
+}
+document.querySelectorAll('#segN button').forEach(b=>b.onclick=()=>{cfg.n=+b.dataset.n;renderSetup();});
+document.querySelectorAll('#segT button').forEach(b=>b.onclick=()=>{cfg.t=+b.dataset.t;renderSetup();});
+function openSetup(){GEN++;pending=null;$('#end').hidden=true;renderSetup();$('#setup').hidden=false;}
+$('#go').onclick=()=>{
+  try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}
+  const players=ARMS[cfg.n].map((arm,k)=>({name:(cfg.names[k]||'').trim()||('Jugador '+(k+1)),arm,cpu:!!cfg.cpu[k],t:Array(cfg.t).fill(-1)}));
+  S={v:1,N:cfg.n<=4?4:6,T:cfg.t,players,turn:0};
+  $('#setup').hidden=true; log('Saca un 5 para sacar ficha de casa.');
+  begin();
+};
+$('#again').onclick=openSetup;
+let newArmed=0;
+$('#newBtn').onclick=()=>{
+  const b=$('#newBtn');
+  if(!newArmed){b.textContent='¿Seguro?';newArmed=setTimeout(()=>{newArmed=0;b.textContent='Nueva';},2500);return;}
+  clearTimeout(newArmed); newArmed=0; b.textContent='Nueva';
+  clearSave(); openSetup();
+};
+
+// --- Arranque: retoma la partida guardada si la hay ---
+const saved=load();
+if(saved){S=saved;log('Partida retomada.');begin();}
+else{
+  S={v:1,N:4,T:4,players:ARMS[4].map(arm=>({name:'',arm,cpu:false,t:[-1,-1,-1,-1]})),turn:0};
+  setGeometry(4); T=4; drawBoard(); renderAll(); face(1); openSetup();
+}
+})();
+</script>
+<script>
+// Si el juego se abre incrustado desde la portada, "‹ Juegos" cierra el marco en vez de navegar.
+(function(){var b=document.querySelector('a.back');
+if(b&&location.hash==='#hub'&&window.parent!==window){b.addEventListener('click',function(e){e.preventDefault();window.parent.postMessage('tdj-close','*');});}})();
+</script>
+<script>
+// Pantalla completa: el botón solo aparece donde el navegador lo permite (en iPhone no existe esta función).
+(function(){
+  var d=document, el=d.documentElement, btns=d.querySelectorAll('.fs');
+  var req=el.requestFullscreen||el.webkitRequestFullscreen, exit=d.exitFullscreen||d.webkitExitFullscreen;
+  var ok=req&&(d.fullscreenEnabled||d.webkitFullscreenEnabled);
+  btns.forEach(function(b){
+    if(!ok){b.hidden=true;return;}
+    b.addEventListener('click',function(){
+      try{var on=d.fullscreenElement||d.webkitFullscreenElement, p=on?exit.call(d):req.call(el); if(p&&p.catch) p.catch(function(){});}catch(e){}
+    });
+  });
+})();
+</script>
+</body>
+</html>

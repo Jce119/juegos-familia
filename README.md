@@ -1,14 +1,16 @@
 # Tarde de Juegos
 
-Tres juegos familiares que se abren en el navegador (móvil, tableta u ordenador). Sin instalación, sin servidor y sin dependencias: solo HTML, CSS y JavaScript.
+Cinco juegos familiares que se abren en el navegador (móvil, tableta u ordenador). Sin instalación, sin servidor y sin dependencias: solo HTML, CSS y JavaScript.
 
 | Carpeta | Juego | Qué es |
 |---|---|---|
 | `notas/` | **Notas al Vuelo** | Piano con notas que caen. Modo Aprender (la canción espera), modo Ritmo (puntuación y estrellas) y modo Tarjetas para los más pequeños (notas de colores; al acertar suena la frase). Velocidad regulable, cinco melodías de dominio público y piano libre con cambio de octava. |
 | `fusion/` | **Mercadillo Fusión** | Puzle de fusionar: saca productos, junta dos iguales, sirve pedidos, sube de nivel y completa un álbum de 24 productos. |
 | `rumbo/` | **Rumbo y Fortuna** | Tablero de dado y puertos para 2 a 4 jugadores en el mismo dispositivo, con jugadores automáticos opcionales. |
+| `oca/` | **La Oca** | El juego de la oca tradicional (63 casillas en espiral) para 2 a 6 jugadores, con fichas de animales. |
+| `parchis/` | **Parchís de Animales** | Parchís tradicional para 2 a 6 jugadores con fichas de animales; tablero de cuatro brazos (2-4 jugadores) o de seis (5-6). |
 
-`index.html` es la portada con los tres.
+`index.html` es la portada con todos.
 
 ## Publicar en GitHub Pages
 
@@ -32,4 +34,4 @@ y abre `http://localhost:8000`.
 
 ## Contenido
 
-Juegos originales: nombres, reglas, tablero y gráficos propios (los gráficos son formas CSS y emojis del sistema). Las melodías del piano son tradicionales o de autores fallecidos hace más de un siglo (dominio público) y el sonido se sintetiza en el navegador.
+Notas al Vuelo, Mercadillo Fusión y Rumbo y Fortuna son juegos originales; La Oca y el Parchís son juegos tradicionales de dominio público con tablero y gráficos propios (los gráficos son formas CSS y emojis del sistema). Las melodías del piano son tradicionales o de autores fallecidos hace más de un siglo (dominio público) y el sonido se sintetiza en el navegador.
