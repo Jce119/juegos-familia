@@ -70,6 +70,10 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 #acts{display:flex;min-height:42px}
 #acts button{flex:1;padding:8px 4px;border-radius:13px;background:var(--coral);color:#fff;font-weight:800;font-size:17px;box-shadow:0 4px 0 #a8391a}
 #acts button:active{transform:translateY(3px);box-shadow:0 1px 0 #a8391a}
+#acts button.mv{flex:none;width:74px;margin-left:6px;background:var(--cream2);color:var(--ink);box-shadow:0 4px 0 #cdbb8f;font-size:12.5px;font-weight:700;line-height:1;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#acts button.mv b{font-size:17px;line-height:1.1}
+#acts button.mv.on{background:#ffdf85;box-shadow:0 4px 0 #d2a93a}
+#acts button.mv:active{box-shadow:0 1px 0 #cdbb8f}
 
 #players{display:grid;gap:4px}
 .pl{min-width:0;background:rgba(255,255,255,.13);border-radius:11px;padding:3px 8px;color:#fff;border:2px solid transparent;display:flex;align-items:center;gap:5px;height:34px;overflow:hidden;font-weight:700}
@@ -130,6 +134,8 @@ details li{margin:3px 0}
     <div id="prows"></div>
     <div class="lbl">Fichas por equipo</div>
     <div class="seg" id="segT"><button data-t="2">2, partida corta</button><button data-t="4">4, la clásica</button></div>
+    <div class="lbl">¿Quién mueve las fichas?</div>
+    <div class="seg" id="segM"><button data-m="0">Se mueven solas</button><button data-m="1">Las muevo yo</button></div>
     <button class="big" id="go">Empezar</button>
     <details>
       <summary>Reglas</summary>
@@ -407,15 +413,34 @@ function setTurn(pi){
 const log=txt=>{$('#log').textContent=txt;};
 const say=txt=>{$('#msg').textContent=txt;$('#acts').innerHTML='';};
 // Muestra un mensaje y espera la pulsación. Los jugadores automáticos siguen solos.
-function ask(P,msg,label){
+function ask(P,msg,label,toggle){
   say(msg);
   if(P&&P.cpu) return sleep(900);
   return new Promise(res=>{
     const b=document.createElement('button'); b.textContent=label||'Seguir';
     b.onclick=()=>{SFX.unlock();$('#acts').innerHTML='';res();};
     $('#acts').appendChild(b);
+    if(toggle) $('#acts').appendChild(moveToggle());
   });
 }
+// Botón junto a «Tirar el dado» para cambiar entre mover a mano y que la ficha avance sola
+function moveToggle(){
+  const t=document.createElement('button'); t.type='button';
+  const paint=()=>{t.className='mv'+(S.manual?' on':'');t.innerHTML='<b>'+(S.manual?'✋':'⏩')+'</b>'+(S.manual?'a mano':'sola');t.setAttribute('aria-label',S.manual?'Las fichas se mueven a mano. Cambiar a que avancen solas.':'Las fichas avanzan solas. Cambiar a moverlas a mano.');};
+  t.onclick=()=>{S.manual=!S.manual;cfg.manual=S.manual;try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}save();paint();log(S.manual?'Ahora mueves tú la ficha, casilla a casilla.':'Ahora las fichas avanzan solas.');};
+  paint(); return t;
+}
+// Espera un toque (en el tablero o en el botón) para avanzar una casilla
+let stepRes=null;
+function waitTap(label){
+  return new Promise(res=>{
+    const box=$('#acts'); box.innerHTML='';
+    const b=document.createElement('button'); b.textContent=label;
+    b.onclick=()=>{if(stepRes){const r=stepRes;stepRes=null;r();}};
+    box.appendChild(b); stepRes=res;
+  });
+}
+$('#board').addEventListener('click',e=>{if(stepRes){e.stopPropagation();const r=stepRes;stepRes=null;r();}},true);
 // El jugador toca la ficha que quiere mover (o el círculo de la casilla a la que iría)
 function clearChoice(){
   tokEls.forEach(r=>r.forEach(d=>d.classList.remove('can')));
@@ -464,12 +489,21 @@ async function doMove(pi,o,gen){
   const P=S.players[pi], from=P.t[o.ti], el=tokEls[pi][o.ti];
   if(from<0){P.t[o.ti]=0;SFX.out();renderTokens();await sleep(320);}
   else{
-    const step=o.t-from>10?50:105;
+    const n=o.t-from, manual=S.manual&&!P.cpu&&n<=7;   // a mano: cada toque avanza una casilla (los premios de 10 y 20 van solos)
+    const step=manual?100:(n>10?50:105);
     for(let q=from+1;q<=o.t;q++){
+      if(manual){
+        const done=q-from-1;
+        say('Toca el tablero para mover la ficha'+(done?': llevas '+done+' de '+n+'.':' y cuenta '+n+'.'));
+        await waitTap('Avanzar: '+(done+1)+' de '+n);
+        if(gen!==GEN) return 0;
+      }
       P.t[o.ti]=q; SFX.step(q); renderTokens();
       el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
+      if(manual){const [x,y]=posXY(P,q);popAt(x,y,String(q-from),P.arm);}
       await sleep(step); if(gen!==GEN) return 0;
     }
+    $('#acts').innerHTML='';
   }
   if(gen!==GEN) return 0;
   if(o.t===META){
@@ -497,7 +531,7 @@ async function doMove(pi,o,gen){
 async function turn(pi,gen){
   const P=S.players[pi]; let sixes=0, last=-1;
   for(;;){
-    await ask(P,sixes?P.name+' ha sacado un 6 y vuelve a tirar.':'Le toca a '+P.name+'.','Tirar el dado');
+    await ask(P,sixes?P.name+' ha sacado un 6 y vuelve a tirar.':'Le toca a '+P.name+'.','Tirar el dado',true);
     if(gen!==GEN) return false;
     const d=await rollDie(); if(gen!==GEN) return false;
     if(d===6&&++sixes===3){
@@ -520,8 +554,8 @@ async function turn(pi,gen){
       }
       let o;
       if(P.cpu){say(m.txt+'.');await sleep(650);o=cpuPick(pi,opts);}
-      else if(opts.length===1){say(m.txt+(opts[0].exit?' y saca una ficha de casa.':'.'));await sleep(550);o=opts[0];}
-      else{say(m.txt+': toca la ficha que quieres mover.');o=await pickToken(pi,opts);}
+      else if(opts.length===1&&!S.manual){say(m.txt+(opts[0].exit?' y saca una ficha de casa.':'.'));await sleep(550);o=opts[0];}
+      else{say(m.txt+(opts[0].exit?': toca la ficha para sacarla de casa.':': toca la ficha que quieres mover.'));o=await pickToken(pi,opts);}
       if(gen!==GEN) return false;
       const bonus=await doMove(pi,o,gen); if(gen!==GEN) return false;
       last=o.ti;
@@ -574,6 +608,7 @@ try{const c=JSON.parse(localStorage.getItem(KEY+'-cfg')); if(c&&c.names&&c.names
 function renderSetup(){
   document.querySelectorAll('#segN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===cfg.n));
   document.querySelectorAll('#segT button').forEach(b=>b.classList.toggle('on',+b.dataset.t===cfg.t));
+  document.querySelectorAll('#segM button').forEach(b=>b.classList.toggle('on',(b.dataset.m==='1')===!!cfg.manual));
   const box=$('#prows'); box.innerHTML='';
   ARMS[cfg.n].forEach((arm,k)=>{
     const row=document.createElement('div'); row.className='prow';
@@ -588,12 +623,13 @@ function renderSetup(){
 }
 document.querySelectorAll('#segN button').forEach(b=>b.onclick=()=>{cfg.n=+b.dataset.n;renderSetup();});
 document.querySelectorAll('#segT button').forEach(b=>b.onclick=()=>{cfg.t=+b.dataset.t;renderSetup();});
-function openSetup(){GEN++;pending=null;$('#end').hidden=true;renderSetup();$('#setup').hidden=false;}
+document.querySelectorAll('#segM button').forEach(b=>b.onclick=()=>{cfg.manual=b.dataset.m==='1';renderSetup();});
+function openSetup(){GEN++;pending=null;stepRes=null;clearChoice();$('#end').hidden=true;renderSetup();$('#setup').hidden=false;}
 $('#go').onclick=()=>{
   SFX.unlock();
   try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}
   const players=ARMS[cfg.n].map((arm,k)=>({name:(cfg.names[k]||'').trim()||TEAM[arm],arm,cpu:!!cfg.cpu[k],t:Array(cfg.t).fill(-1)}));
-  S={v:2,N:cfg.n<=4?4:6,T:cfg.t,players,turn:0};
+  S={v:2,N:cfg.n<=4?4:6,T:cfg.t,players,turn:0,manual:!!cfg.manual};
   $('#setup').hidden=true; log('Saca un 5 para sacar ficha de casa.');
   begin();
 };

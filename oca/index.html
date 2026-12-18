@@ -81,6 +81,14 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 #acts{display:flex;min-height:44px}
 #acts button{flex:1;padding:9px 4px;border-radius:13px;background:var(--coral);color:#fff;font-weight:800;font-size:17px;box-shadow:0 4px 0 #a8391a}
 #acts button:active{transform:translateY(3px);box-shadow:0 1px 0 #a8391a}
+#acts button.mv{flex:none;width:74px;margin-left:6px;background:var(--cream2);color:var(--ink);box-shadow:0 4px 0 #cdbb8f;font-size:12.5px;font-weight:700;line-height:1;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#acts button.mv b{font-size:17px;line-height:1.1}
+#acts button.mv.on{background:#ffdf85;box-shadow:0 4px 0 #d2a93a}
+#acts button.mv:active{box-shadow:0 1px 0 #cdbb8f}
+.c.nx{animation:nx .7s infinite}
+@keyframes nx{0%,100%{box-shadow:inset 0 0 0 3px #e4572e}50%{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #e4572e}}
+.pop{position:absolute;transform:translate(-50%,-50%);z-index:9;font-weight:800;font-size:calc(var(--cs)*.5);line-height:1.3;color:#fff;background:var(--c);min-width:1.3em;text-align:center;padding:0 .25em;border-radius:.7em;box-shadow:0 3px 0 rgba(0,0,0,.25);animation:pop .8s forwards}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{transform:translate(-50%,-120%) scale(1.15);opacity:1}75%{transform:translate(-50%,-150%) scale(1);opacity:1}100%{transform:translate(-50%,-185%) scale(.9);opacity:0}}
 
 #players{display:grid;gap:4px}
 .pl{min-width:0;background:rgba(255,255,255,.13);border-radius:11px;padding:3px 8px;color:#fff;border:2px solid transparent;display:flex;align-items:center;gap:6px;height:34px;overflow:hidden;font-weight:700}
@@ -142,6 +150,8 @@ details li{margin:3px 0}
     <div class="lbl">Jugadores</div>
     <div class="hint">Toca el animal para cambiarlo.</div>
     <div id="prows"></div>
+    <div class="lbl">¿Quién mueve las fichas?</div>
+    <div class="seg" id="segM"><button data-m="0">Se mueven solas</button><button data-m="1">Las muevo yo</button></div>
     <button class="big" id="go">Empezar el viaje</button>
     <details>
       <summary>Reglas</summary>
@@ -349,7 +359,7 @@ function setTurn(pi){
 }
 const log=txt=>{$('#log').textContent=txt;};
 // Muestra un mensaje y espera la pulsación. Los jugadores automáticos siguen solos.
-function ask(p,msg,label){
+function ask(p,msg,label,toggle){
   $('#msg').textContent=msg;
   const box=$('#acts'); box.innerHTML='';
   if(p&&p.cpu) return sleep(1050);
@@ -357,7 +367,30 @@ function ask(p,msg,label){
     const b=document.createElement('button'); b.textContent=label||'Seguir';
     b.onclick=()=>{SFX.unlock();box.innerHTML='';res();};
     box.appendChild(b);
+    if(toggle) box.appendChild(moveToggle());
   });
+}
+// Botón junto a «Tirar el dado» para cambiar entre mover a mano y que la ficha avance sola
+function moveToggle(){
+  const t=document.createElement('button'); t.type='button';
+  const paint=()=>{t.className='mv'+(S.manual?' on':'');t.innerHTML='<b>'+(S.manual?'✋':'⏩')+'</b>'+(S.manual?'a mano':'sola');t.setAttribute('aria-label',S.manual?'Las fichas se mueven a mano. Cambiar a que avancen solas.':'Las fichas avanzan solas. Cambiar a moverlas a mano.');};
+  t.onclick=()=>{S.manual=!S.manual;cfg.manual=S.manual;try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}save();paint();log(S.manual?'Ahora mueves tú la ficha, casilla a casilla.':'Ahora las fichas avanzan solas.');};
+  paint(); return t;
+}
+// Espera un toque (en el tablero o en el botón) para avanzar una casilla
+let stepRes=null;
+function waitTap(label){
+  return new Promise(res=>{
+    const box=$('#acts'); box.innerHTML='';
+    const b=document.createElement('button'); b.textContent=label;
+    b.onclick=()=>{if(stepRes){const r=stepRes;stepRes=null;r();}};
+    box.appendChild(b); stepRes=res;
+  });
+}
+$('#board').addEventListener('click',e=>{if(stepRes){e.stopPropagation();const r=stepRes;stepRes=null;r();}},true);
+function popAt(pos,txt,colIdx){
+  const [x,y]=cellXY(pos), d=document.createElement('div'); d.className='pop'; d.textContent=txt; d.style.setProperty('--c',COL[colIdx]);
+  d.style.left=(x*100)+'%'; d.style.top=(y*100)+'%'; toks.appendChild(d); setTimeout(()=>d.remove(),850);
 }
 function confetti(){
   const box=document.createElement('div'); box.className='confetti';
@@ -370,11 +403,21 @@ async function walk(pi,steps,gen){            // paso a paso; al pasarse de la 6
   const p=S.players[pi]; let dir=1, bounced=false;
   for(let k=0;k<steps;k++){
     if(p.pos===LAST&&dir===1){dir=-1;bounced=true;}
+    const manual=S.manual&&!p.cpu;          // a mano: cada toque avanza una casilla
+    if(manual){
+      const nx=grid.children[p.pos+dir]; nx.classList.add('nx');
+      $('#msg').textContent=p.name+' saca un '+steps+'. Toca el tablero para mover tu ficha'+(k?': llevas '+k+' de '+steps+'.':' y cuenta '+steps+'.');
+      await waitTap('Avanzar: '+(k+1)+' de '+steps);
+      nx.classList.remove('nx');
+      if(gen!==GEN) return false;
+    }
     p.pos+=dir; SFX.step(k);
     renderTokens(pi); renderPlayers();
-    await sleep(215);
+    if(manual) popAt(p.pos,String(k+1),p.col);
+    await sleep(manual?120:215);
     if(gen!==GEN) return false;
   }
+  $('#acts').innerHTML='';
   return bounced;
 }
 async function jump(pi,to,gen){               // vuelo de una casilla a otra
@@ -394,7 +437,7 @@ async function turn(pi,gen){
   }
   let first=true;
   for(;;){
-    await ask(p,first?'Le toca a '+p.name+'.':p.name+' vuelve a tirar.','Tirar el dado');
+    await ask(p,first?'Le toca a '+p.name+'.':p.name+' vuelve a tirar.','Tirar el dado',true);
     if(gen!==GEN) return false;
     first=false;
     const d=await rollDie(); if(gen!==GEN) return false;
@@ -474,6 +517,7 @@ let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false]
 try{const c=JSON.parse(localStorage.getItem(KEY+'-cfg')); if(c&&c.names&&c.names.length===6&&c.cpu&&c.ani&&c.ani.length===6) cfg=c;}catch(e){}
 function renderSetup(){
   document.querySelectorAll('#segN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===cfg.n));
+  document.querySelectorAll('#segM button').forEach(b=>b.classList.toggle('on',(b.dataset.m==='1')===!!cfg.manual));
   const box=$('#prows'); box.innerHTML='';
   for(let k=0;k<cfg.n;k++){
     const row=document.createElement('div'); row.className='prow';
@@ -489,13 +533,14 @@ function renderSetup(){
   }
 }
 document.querySelectorAll('#segN button').forEach(b=>b.onclick=()=>{cfg.n=+b.dataset.n;renderSetup();});
-function openSetup(){GEN++;$('#end').hidden=true;renderSetup();$('#setup').hidden=false;}
+document.querySelectorAll('#segM button').forEach(b=>b.onclick=()=>{cfg.manual=b.dataset.m==='1';renderSetup();});
+function openSetup(){GEN++;stepRes=null;$('#end').hidden=true;renderSetup();$('#setup').hidden=false;}
 $('#go').onclick=()=>{
   SFX.unlock();
   try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}
   const players=[];
   for(let k=0;k<cfg.n;k++) players.push({name:(cfg.names[k]||'').trim()||('Jugador '+(k+1)),ani:ANIMALS[cfg.ani[k]],col:k,cpu:!!cfg.cpu[k],pos:0,skip:0,why:''});
-  S={v:2,players,turn:0};
+  S={v:2,players,turn:0,manual:!!cfg.manual};
   $('#setup').hidden=true; log('Toca cualquier casilla para saber qué es.'); face(1);
   buildTokens(); run(++GEN);
 };
