@@ -181,6 +181,10 @@ details li{margin:3px 0}
     <div id="prows"></div>
     <div class="lbl">Fichas por equipo</div>
     <div class="seg" id="segT"><button data-t="2">2, partida corta</button><button data-t="4">4, la clásica</button></div>
+    <div class="lbl">¿Con qué número se sale de casa?</div>
+    <div class="seg" id="segX"><button data-x="5">Con un 5</button><button data-x="6">Con un 6</button></div>
+    <div class="lbl">¿Cómo empezáis?</div>
+    <div class="seg" id="segS"><button data-s="0">Todas en casa</button><button data-s="1">Una ficha ya fuera</button></div>
     <div class="lbl">¿Quién mueve las fichas?</div>
     <div class="seg" id="segM"><button data-m="0">Se mueven solas</button><button data-m="1">Las muevo yo</button></div>
     <button class="big" id="go">Empezar</button>
@@ -188,7 +192,7 @@ details li{margin:3px 0}
       <summary>Reglas</summary>
       <ul>
         <li><b>El dado:</b> arrástralo y suéltalo sobre el tablero, o tócalo.</li>
-        <li>Con un <b>5</b> sacas una ficha de casa (es obligatorio si puedes).</li>
+        <li>Sacas ficha de casa con un <b>5</b>, o con un <b>6</b> si lo elegís al preparar la partida (es obligatorio si puedes). También podéis empezar con una ficha ya en la salida.</li>
         <li>Con un <b>6</b> vuelves a tirar; si no te quedan fichas en casa, cuenta 7. Tres seises seguidos: la última ficha movida vuelve a casa.</li>
         <li>Si caes donde hay una ficha rival, <b>te la comes</b>: vuelve a su casa y tú cuentas 20 con la ficha que quieras.</li>
         <li>En las casillas con <b>estrella</b> y en las salidas no se puede comer.</li>
@@ -663,7 +667,7 @@ async function turn(pi,gen){
       return false;
     }
     const seven=d===6&&!P.t.includes(-1);
-    const queue=[{n:seven?7:d,five:d===5,txt:P.name+' saca un '+d+(seven?' (cuenta 7, no tiene fichas en casa)':'')}];
+    const queue=[{n:seven?7:d,five:d===(S.exit===6?6:5),txt:P.name+' saca un '+d+(seven?' (cuenta 7, no tiene fichas en casa)':'')}];
     while(queue.length){
       const m=queue.shift(), opts=options(pi,m.n,m.five);
       if(!opts.length){
@@ -722,12 +726,14 @@ function begin(){
 }
 
 // --- Preparación ---
-let cfg={n:4,t:4,names:['','','','','',''],cpu:[false,false,false,false,false,false],manual:false};
+let cfg={n:4,t:4,names:['','','','','',''],cpu:[false,false,false,false,false,false],manual:false,exit:5,start1:false};
 try{const c=JSON.parse(localStorage.getItem(KEY+'-cfg')); if(c&&c.names&&c.names.length===6&&c.cpu) cfg=c;}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}};
 function renderSetup(){
   document.querySelectorAll('#segN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===cfg.n));
   document.querySelectorAll('#segT button').forEach(b=>b.classList.toggle('on',+b.dataset.t===cfg.t));
+  document.querySelectorAll('#segX button').forEach(b=>b.classList.toggle('on',+b.dataset.x===(cfg.exit===6?6:5)));
+  document.querySelectorAll('#segS button').forEach(b=>b.classList.toggle('on',(b.dataset.s==='1')===!!cfg.start1));
   document.querySelectorAll('#segM button').forEach(b=>b.classList.toggle('on',(b.dataset.m==='1')===!!cfg.manual));
   const box=$('#prows'); box.innerHTML='';
   ARMS[cfg.n].forEach((arm,k)=>{
@@ -743,6 +749,8 @@ function renderSetup(){
 }
 document.querySelectorAll('#segN button').forEach(b=>b.onclick=()=>{cfg.n=+b.dataset.n;renderSetup();});
 document.querySelectorAll('#segT button').forEach(b=>b.onclick=()=>{cfg.t=+b.dataset.t;renderSetup();});
+document.querySelectorAll('#segX button').forEach(b=>b.onclick=()=>{cfg.exit=+b.dataset.x;renderSetup();});
+document.querySelectorAll('#segS button').forEach(b=>b.onclick=()=>{cfg.start1=b.dataset.s==='1';renderSetup();});
 document.querySelectorAll('#segM button').forEach(b=>b.onclick=()=>{cfg.manual=b.dataset.m==='1';renderSetup();});
 function openSetup(){
   GEN++; pending=null; tapRes=null; tapXY=null; armed=null; grab=null; die.classList.remove('armed','held','fly','land'); clearChoice();
@@ -751,9 +759,13 @@ function openSetup(){
 $('#go').onclick=()=>{
   SFX.unlock();
   try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}
-  const players=ARMS[cfg.n].map((arm,k)=>({name:(cfg.names[k]||'').trim()||TEAM[arm],arm,cpu:!!cfg.cpu[k],t:Array(cfg.t).fill(-1)}));
-  S={v:2,N:cfg.n<=4?4:6,T:cfg.t,players,turn:0,manual:!!cfg.manual};
-  $('#setup').hidden=true; log('Saca un 5 para sacar ficha de casa.');
+  const exitN=cfg.exit===6?6:5;
+  const players=ARMS[cfg.n].map((arm,k)=>{
+    const t=Array(cfg.t).fill(-1); if(cfg.start1) t[0]=0;        // una ficha ya en su salida
+    return {name:(cfg.names[k]||'').trim()||TEAM[arm],arm,cpu:!!cfg.cpu[k],t};
+  });
+  S={v:2,N:cfg.n<=4?4:6,T:cfg.t,players,turn:0,manual:!!cfg.manual,exit:exitN,start1:!!cfg.start1};
+  $('#setup').hidden=true; log('Se sale de casa con un '+exitN+'.');
   begin();
 };
 $('#again').onclick=openSetup;
