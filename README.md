@@ -23,7 +23,7 @@ En La Oca y en el Parchís el dado se lanza arrastrándolo y soltándolo sobre e
 
 Si alguien se cae, sus jugadores pasan al dispositivo que creó la sala hasta que vuelva con el mismo enlace; recupera sus jugadores al empezar el turno siguiente. Si se recarga la página de quien creó la sala, la sala se reabre con la partida guardada.
 
-Cómo está hecho: los navegadores se conectan directamente entre sí (WebRTC) con la biblioteca [PeerJS](https://peerjs.com) (licencia MIT, incluida en `vendor/`). El servicio público gratuito de PeerJS solo se usa para que los dispositivos se encuentren; no hay cuentas ni base de datos. Todos ejecutan el mismo juego y solo viajan las decisiones (el dado que sale, la ficha elegida). Límites: depende de que ese servicio esté disponible y de que la red permita conexiones directas (algunas wifis de empresa y algunas redes móviles no las permiten), y quien creó la sala tiene que mantener el juego abierto.
+Cómo está hecho: los navegadores se conectan directamente entre sí (WebRTC) con la biblioteca [PeerJS](https://peerjs.com) (licencia MIT, incluida en `vendor/`). El servicio público gratuito de PeerJS solo se usa para que los dispositivos se encuentren; no hay cuentas ni base de datos. Todos ejecutan el mismo juego y solo viajan las decisiones (el dado que sale, la ficha elegida). Límites: depende de que ese servicio esté disponible y de que la red permita un camino directo entre los dispositivos. No hay repetidor (servidor TURN): PeerJS ya no ofrece el suyo, así que con datos móviles, wifi de empresa o redes distintas la conexión puede no establecerse; lo más fiable es que todos estén en la misma wifi de casa. Quien creó la sala tiene que mantener el juego abierto.
 
 ## Publicar en GitHub Pages
 

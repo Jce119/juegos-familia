@@ -41,7 +41,8 @@ function loadLib(){
 }
 // Servidor de emparejamiento: el público de PeerJS, salvo que la página indique otro (se usa en las pruebas)
 function srv(){
-  const o={debug:0}, s=window.__SALA_SRV;
+  // Sin repetidor: PeerJS ya no ofrece el suyo, así que solo hay conexión si la red deja el camino directo
+  const o={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]}}, s=window.__SALA_SRV;
   if(s&&typeof s==='object'){o.host=String(s.host);o.port=+s.port;o.path=String(s.path||'/');o.secure=!!s.secure;}
   return o;
 }
@@ -369,17 +370,19 @@ window.Sala=function(o){
     c.on('data',m=>{if(hc===c) guestMsg(m);});
     c.on('close',()=>lost(c));
     c.on('error',()=>lost(c));
-    setTimeout(()=>{if(!ok) lost(c);},12000);
+    setTimeout(()=>{if(!ok) lost(c,true);},12000);
   }
   function down(txt){
     const t=txt||'Se ha perdido la conexión con la sala. Reintentando…';
     if(phase==='game') note(t);
     setStatus(t);
   }
-  function lost(c){
+  // stuck: la sala existe, pero los dos dispositivos no han conseguido un camino directo entre ellos
+  function lost(c,stuck){
     if(hc!==c||closed) return;
     hc=null; try{c.close();}catch(e){}
-    down(''); clearTimeout(retryT); retryT=setTimeout(connect,3000);
+    down(stuck?'La sala '+code+' existe, pero la red no deja conectar directamente con ese dispositivo. Suele pasar con datos móviles o wifi de empresa: probad los dos en la misma wifi de casa. Sigo intentándolo…':'');
+    clearTimeout(retryT); retryT=setTimeout(connect,3000);
   }
   function guestMsg(m){
     if(!m||typeof m!=='object') return;
