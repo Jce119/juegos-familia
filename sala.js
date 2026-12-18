@@ -15,6 +15,7 @@
 'use strict';
 const BASE=((document.currentScript&&document.currentScript.src)||'').replace(/sala\.js.*$/,'');
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ', PRE='tardedejuegos-', LOCAL={local:true}, MAXG=8;
+const GRACE=12000, SILENCE=20000;      // espera antes de quitarle los jugadores a quien se cae · silencio que se da por caída
 const rnd=n=>{const a=new Uint32Array(n);crypto.getRandomValues(a);return a;};
 const newCode=()=>{const r=rnd(4);let s='';for(let i=0;i<4;i++) s+=ABC[r[i]%ABC.length];return s;};
 const clean=s=>String(s||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
@@ -77,7 +78,7 @@ window.Sala=function(o){
   let conns={}, hc=null, lastRx=0;                       // anfitrión: dispositivos conectados · invitado: conexión con la sala
   let seats=[], owners=[], back={}, giveBack={}, pend=null, waitMsg='';
   let seq=0, queue=[], waiter=null, hist=[], snapS='', snapSeq=0, arrN=0;
-  let retryT=0, beatT=0, statusTxt='', el=null;
+  let retryT=0, beatT=0, statusTxt='', el=null, wasOpen=false, gone={}, tick=0;
   const my=()=>isHost?'H':me;
   const q=s=>el.querySelector(s);
   const note=t=>{try{o.note&&o.note(t);}catch(e){}};
@@ -179,7 +180,7 @@ window.Sala=function(o){
     owners=seats.map((s,k)=>s.cpu?'H':(prev[k]&&prev[k]!=='H'&&conns[prev[k]]?prev[k]:null));
     if(!owners.some((x,k)=>x==='H'&&!seats[k].cpu)){const k=owners.indexOf(null); if(k>=0) owners[k]='H';}
     back={}; giveBack={}; resetFlow();
-    if(!peer||peer.destroyed){closed=false;ready=false;resuming=false;tries=0;code=newCode();conns={};openHost();}
+    if(!peer||peer.destroyed){closed=false;ready=false;wasOpen=false;resuming=false;tries=0;code=newCode();conns={};openHost();}
     else bcast(lobbyMsg());
     show();
   }
@@ -190,14 +191,18 @@ window.Sala=function(o){
       const p=peer=new window.Peer(PRE+game+'-'+code,srv());
       p.on('open',()=>{
         if(peer!==p) return;
-        ready=true; tries=0; setStatus(''); beat();
-        if(phase==='game') note('Sala '+code+' abierta. Los demás pueden volver con el mismo enlace.');
+        const again=wasOpen;
+        ready=true; wasOpen=true; tries=0; setStatus(''); beat();
+        if(phase==='game'&&!again) note('Sala '+code+' abierta. Los demás pueden volver con el mismo enlace.');
       });
       p.on('connection',c=>{if(peer===p) hostConn(c);});
       p.on('disconnected',()=>{setTimeout(()=>{if(peer===p&&!closed&&!p.destroyed){try{p.reconnect();}catch(e){}}},2000);});
       p.on('error',e=>{
         if(peer!==p||closed) return;
         const t=e&&e.type;
+        // Con la sala ya abierta, un fallo del servicio que presenta a los dispositivos no afecta a los que ya están
+        // conectados entre sí: se conserva todo y el latido vuelve a intentar el contacto con el servicio.
+        if(wasOpen) return;
         if(t==='unavailable-id'){                 // el código está en uso (o es nuestra sala anterior, que aún no ha caducado)
           try{p.destroy();}catch(_){}
           peer=null; ready=false;
@@ -233,9 +238,10 @@ window.Sala=function(o){
       else if(m.t==='bye') drop(id,c);
     });
     c.on('close',()=>{if(id) drop(id,c);});
-    c.on('error',()=>{if(id) drop(id,c);});
+    c.on('error',()=>{if(id&&!c.open) drop(id,c);});
   }
   function welcome(id){
+    if(gone[id]){clearTimeout(gone[id]);delete gone[id];}
     if(phase==='game'){
       if(Object.keys(back).some(k=>back[k]===id)) giveBack[id]=1;      // recuperará sus jugadores al empezar el siguiente turno
       sendStart(id); note('Ha entrado un dispositivo en la sala.');
@@ -255,16 +261,22 @@ window.Sala=function(o){
     try{c.close();}catch(e){}
     if(phase==='lobby'){
       owners=owners.map(x=>x===id?null:x); bcast(lobbyMsg());
-    }else if(phase==='game'){
-      let took=false;
-      owners.forEach((x,k)=>{if(x===id){back[k]=id;owners[k]='H';took=true;}});
-      if(took){
-        bcast({t:'own',owners:owners.slice()});
-        note('Un dispositivo se ha desconectado: sus jugadores se llevan desde este hasta que vuelva.');
-        if(waiter&&owners[waiter.pi]==='H'){const w=waiter;waiter=null;w.res(LOCAL);}
-      }
+    }else if(phase==='game'&&owners.indexOf(id)>=0){
+      note('Un dispositivo ha perdido la conexión. Se le espera unos segundos…');
+      clearTimeout(gone[id]); gone[id]=setTimeout(()=>takeOver(id),GRACE);
     }
     paint();
+  }
+  // No ha vuelto a tiempo: sus jugadores se llevan desde este dispositivo hasta que vuelva
+  function takeOver(id){
+    delete gone[id];
+    if(closed||!isHost||phase!=='game'||conns[id]) return;
+    let took=false;
+    owners.forEach((x,k)=>{if(x===id){back[k]=id;owners[k]='H';took=true;}});
+    if(!took) return;
+    bcast({t:'own',owners:owners.slice()});
+    note('No ha vuelto: sus jugadores se llevan desde este dispositivo hasta que vuelva.');
+    if(waiter&&owners[waiter.pi]==='H'){const w=waiter;waiter=null;w.res(LOCAL);}
   }
   function startGame(){
     if(!isHost||!ready||!pend||phase!=='lobby') return;
@@ -308,7 +320,7 @@ window.Sala=function(o){
   // La página de quien creó la sala se ha recargado con la partida guardada: se reabre la misma sala
   function resume(S){
     if(!S||!S.net||typeof S.net!=='object') return false;
-    isHost=true; on=true; phase='game'; closed=false; ready=false; resuming=true; tries=0; conns={};
+    isHost=true; on=true; phase='game'; closed=false; ready=false; wasOpen=false; resuming=true; tries=0; conns={};
     code=clean(S.net.code); if(code.length!==4){code=newCode();resuming=false;}
     seats=o.seats(S); back={}; giveBack={}; pend=null;
     const ow=Array.isArray(S.net.owners)?S.net.owners:[];
@@ -339,9 +351,10 @@ window.Sala=function(o){
     loadLib().then(()=>{
       if(closed||isHost) return;
       if(peer&&!peer.destroyed){
-        if(peer.open) dial();
-        else{try{peer.reconnect();}catch(e){} retryT=setTimeout(connect,4000);}
-        return;
+        if(peer.open){dial();return;}
+        if(!peer.disconnected){retryT=setTimeout(connect,3000);return;}       // aún está haciendo el primer contacto
+        try{peer.destroy();}catch(e){}                                         // sin contacto con el servicio: se empieza de cero
+        peer=null;
       }
       const p=peer=new window.Peer(srv());
       p.on('open',()=>{if(peer===p&&!closed){beat();dial();}});
@@ -353,6 +366,8 @@ window.Sala=function(o){
           if(hc&&!hc.open) hc=null;
           down(phase==='join'?'No encuentro la sala '+code+'. Comprueba el código y que quien la creó siga con el juego abierto. Sigo intentándolo…':'');
           retryT=setTimeout(connect,4000);
+        }else if(hc&&hc.open){
+          /* la partida va de dispositivo a dispositivo: sigue aunque falle ese servicio; el latido lo reintenta */
         }else if(!p.open){
           try{p.destroy();}catch(_){}
           peer=null;
@@ -369,7 +384,7 @@ window.Sala=function(o){
     c.on('open',()=>{if(hc!==c) return; ok=true; lastRx=Date.now(); try{c.send({t:'hi',id:me});}catch(e){}});
     c.on('data',m=>{if(hc===c) guestMsg(m);});
     c.on('close',()=>lost(c));
-    c.on('error',()=>lost(c));
+    c.on('error',()=>{if(!c.open) lost(c);});
     setTimeout(()=>{if(!ok) lost(c,true);},12000);
   }
   function down(txt){
@@ -426,8 +441,9 @@ window.Sala=function(o){
     beatT=setInterval(()=>{
       if(closed) return;
       const now=Date.now();
-      if(isHost) Object.keys(conns).forEach(id=>{const x=conns[id]; if(now-x.last>13000) drop(id,x.c); else sendTo(id,{t:'ping'});});
-      else if(hc&&hc.open){ if(now-lastRx>13000) lost(hc); else{try{hc.send({t:'ping'});}catch(e){}} }
+      if(isHost) Object.keys(conns).forEach(id=>{const x=conns[id]; if(now-x.last>SILENCE) drop(id,x.c); else sendTo(id,{t:'ping'});});
+      else if(hc&&hc.open){ if(now-lastRx>SILENCE) lost(hc); else{try{hc.send({t:'ping'});}catch(e){}} }
+      if(++tick%3===0&&peer&&peer.disconnected&&!peer.destroyed&&(isHost||(hc&&hc.open))){try{peer.reconnect();}catch(e){}}
     },4000);
   }
   document.addEventListener('visibilitychange',()=>{
@@ -439,6 +455,7 @@ window.Sala=function(o){
     if(!on) return;
     if(tell){ if(isHost) bcast({t:'bye'}); else if(hc&&hc.open){try{hc.send({t:'bye'});}catch(e){}} }
     closed=true; on=false; phase=''; clearTimeout(retryT); clearInterval(beatT);
+    Object.keys(gone).forEach(id=>clearTimeout(gone[id])); gone={}; wasOpen=false;
     const p=peer; peer=null; hc=null; conns={}; ready=false;
     if(p) setTimeout(()=>{try{p.destroy();}catch(e){}},400);              // un momento para que salga el aviso
     owners=[]; seats=[]; back={}; giveBack={}; pend=null; snapS=''; statusTxt=''; resetFlow();
