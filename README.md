@@ -12,7 +12,7 @@ Cinco juegos familiares que se abren en el navegador (móvil, tableta u ordenado
 
 `index.html` es la portada con todos.
 
-En La Oca y en el Parchís se puede elegir entre que las fichas avancen solas o mover las fichas a mano, casilla a casilla (opción al preparar la partida y botón junto a «Tirar el dado»).
+En La Oca y en el Parchís el dado se lanza arrastrándolo y soltándolo sobre el tablero (o tocándolo). Se puede elegir entre que las fichas avancen solas o moverlas a mano, tocando el tablero o arrastrando la ficha casilla a casilla (opción al preparar la partida y botón de la barra superior). En vertical el tablero ocupa todo el ancho; en apaisado, todo el alto, con jugadores y dado en una columna lateral.
 
 ## Publicar en GitHub Pages
 
