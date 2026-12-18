@@ -574,8 +574,8 @@ renderMenu();
 </script>
 <script>
 // Si el juego se abre incrustado desde la portada, "‹ Juegos" cierra el marco en vez de navegar.
-(function(){var b=document.querySelector('a.back');
-if(b&&location.hash==='#hub'&&window.parent!==window){b.addEventListener('click',function(e){e.preventDefault();window.parent.postMessage('tdj-close','*');});}})();
+(function(){if(location.hash!=='#hub'||window.parent===window) return;
+document.querySelectorAll('a.back').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();window.parent.postMessage('tdj-close','*');});});})();
 </script>
 <script>
 // Pantalla completa: el botón solo aparece donde el navegador lo permite (en iPhone no existe esta función).
