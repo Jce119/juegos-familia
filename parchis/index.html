@@ -177,6 +177,8 @@ details li{margin:3px 0}
     <p>Cada equipo sale de su casa, da la vuelta al tablero y vuelve a la meta. Gana quien meta antes todas sus fichas.</p>
     <div class="lbl">¿Cuántos jugáis?</div>
     <div class="seg" id="segN"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button></div>
+    <div id="onl"><div class="lbl">¿Dónde jugáis?</div>
+    <div class="seg" id="segO"><button data-o="0">En este dispositivo</button><button data-o="1">Cada uno en el suyo</button></div></div>
     <div class="lbl">¿Contra quién?</div>
     <div class="seg" id="segV"><button data-v="0">Entre nosotros</button><button data-v="1">Contra la máquina</button></div>
     <div class="lbl">Equipos</div>
@@ -190,6 +192,7 @@ details li{margin:3px 0}
     <div class="lbl">¿Quién mueve las fichas?</div>
     <div class="seg" id="segM"><button data-m="0">Se mueven solas</button><button data-m="1">Las muevo yo</button></div>
     <button class="big" id="go">Empezar</button>
+    <div id="salaJoin"></div>
     <details>
       <summary>Reglas</summary>
       <ul>
@@ -215,6 +218,7 @@ details li{margin:3px 0}
   </div>
 </div>
 
+<script src="../sala.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -291,8 +295,12 @@ function homeC(k){
 // Posición de una ficha: -1 en casa · 0..CIRC en el recorrido (0 = su salida) · CIRC+1..CIRC+7 pasillo · META
 const KEY='parchis-animales-v2';
 let S=null, GEN=0, pending=null;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
-function clearSave(){try{localStorage.removeItem(KEY);}catch(e){}}
+// En sala guarda quien la creó (y con eso pone al día a quien se reconecte); los demás no tocan su partida guardada
+function save(){
+  if(NET&&NET.on()){if(!NET.host()) return; NET.snap(S);}
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+}
+function clearSave(){if(NET&&NET.on()&&!NET.host()) return; try{localStorage.removeItem(KEY);}catch(e){}}
 function load(){
   try{const r=JSON.parse(localStorage.getItem(KEY)); if(r&&r.v===2&&Array.isArray(r.players)&&r.players.length>=2&&(r.N===4||r.N===6)) return r;}catch(e){}
   return null;
@@ -304,6 +312,30 @@ function at(a){                     // fichas que hay en una casilla del recorri
   return out;
 }
 function isBarrier(a){const x=at(a);return x.length>=2&&x[0].pi===x[1].pi;}
+
+// --- Sala: cada uno en su dispositivo (ver ../sala.js) ---
+const okState=r=>!!(r&&r.v===2&&(r.N===4||r.N===6)&&(r.T===2||r.T===4)&&Array.isArray(r.players)&&r.players.length>=2&&r.players.length<=r.N
+  &&Number.isInteger(r.turn)&&r.turn>=0&&r.turn<r.players.length
+  &&r.players.every(P=>P&&typeof P.name==='string'&&Number.isInteger(P.arm)&&P.arm>=0&&P.arm<r.N&&Array.isArray(P.t)&&P.t.length===r.T&&P.t.every(x=>Number.isInteger(x)&&x>=-1&&x<=17*r.N+3))
+  &&new Set(r.players.map(P=>P.arm)).size===r.players.length);
+const NET=window.Sala?window.Sala({game:'parchis',title:'Parchís de Animales',
+  seats:s=>s.players.map(P=>({name:P.name,ico:ANI[P.arm],col:COL[P.arm],cpu:!!P.cpu})),
+  begin:s=>{
+    if(!okState(s)) return;
+    s.players.forEach(P=>{P.name=P.name.slice(0,14);P.cpu=!!P.cpu;});
+    s.exit=s.exit===6?6:5; s.start1=!!s.start1;
+    S=s; if(!NET.host()) S.manual=!!cfg.manual;
+    stopGame(); $('#setup').hidden=true; $('#end').hidden=true;
+    begin(); log('Sala '+NET.code()+': cada uno juega en su dispositivo. Se sale de casa con un '+S.exit+'.');
+  },
+  halt:()=>{stopGame();$('#setup').hidden=true;$('#end').hidden=true;},
+  joining:()=>{stopGame();$('#setup').hidden=true;$('#end').hidden=true;},
+  leave:()=>openSetup(),
+  note:t=>log(t)}):null;
+const online=()=>!!(NET&&NET.playing());
+// ¿Avanza solo en este dispositivo? La máquina, y en sala también quien juega desde otro dispositivo
+const auto=P=>!!P.cpu||(online()&&!NET.mine(S.players.indexOf(P)));
+function stopGame(){GEN++; pending=null; tapRes=null; tapXY=null; armed=null; grab=null; die.classList.remove('armed','held','fly','land'); clearChoice(); $('#acts').innerHTML='';}
 
 // Casilla de destino de una ficha si cuenta n, o -1 si no puede
 function target(pi,ti,n){
@@ -465,7 +497,7 @@ function setTurn(pi){
   const P=S.players[pi], t=$('#turn'), st=document.documentElement.style;
   st.setProperty('--pc',COL[P.arm]); st.setProperty('--pd',DARK[P.arm]);
   t.textContent=ANI[P.arm]+' '+P.name;
-  const sm=document.createElement('small'); sm.textContent='de '+PLACE[P.arm]+(P.cpu?' · máquina':''); t.appendChild(sm);
+  const sm=document.createElement('small'); sm.textContent='de '+PLACE[P.arm]+(P.cpu?' · máquina':(online()?(NET.mine(pi)?' · en este dispositivo':' · en otro dispositivo'):'')); t.appendChild(sm);
 }
 const log=txt=>{$('#log').textContent=txt;};
 const say=txt=>{$('#msg').textContent=txt;$('#acts').innerHTML='';};
@@ -475,7 +507,7 @@ function tapGo(){if(tapRes){const r=tapRes;tapRes=null;tapXY=null;$('#acts').inn
 // Muestra un mensaje y espera. Las personas siguen tocando «Seguir» o el tablero; los automáticos, solos.
 function ask(p,msg){
   say(msg);
-  if(p&&p.cpu) return sleep(1050);
+  if(p&&auto(p)) return sleep(1050);
   return new Promise(res=>{
     tapRes=res;
     const b=document.createElement('button'); b.textContent='Seguir';
@@ -512,8 +544,10 @@ function face(n){die.querySelectorAll('i').forEach((el,k)=>el.classList.toggle('
 function setDie(x,y,a){dieX=x;dieY=y;dieA=a;die.style.left=x+'px';die.style.top=y+'px';die.style.transform='rotate('+a+'deg)';}
 function dieHome(anim){const r=mat.getBoundingClientRect();die.classList.toggle('glide',!!anim);setDie(r.left+r.width/2,r.top+r.height/2,0);}
 addEventListener('resize',()=>{if(!grab&&!die.classList.contains('fly')) dieHome(false);});
-async function throwDie(vx,vy,gen){
+async function throwDie(vx,vy,gen,forced){
   const br=board.getBoundingClientRect(), mg=die.offsetWidth*.62;
+  const n=forced||1+Math.floor(Math.random()*6);
+  if(!forced&&online()) NET.put({f:n,vx:vx/br.width,vy:vy/br.width});
   const x0=br.left+mg,x1=br.right-mg,y0=br.top+mg,y1=br.bottom-mg;
   let x=dieX,y=dieY,a=dieA,sp=Math.hypot(vx,vy),inside=x>x0&&x<x1&&y>y0&&y<y1;
   const tx=br.left+br.width*(.3+Math.random()*.4), ty=br.top+br.height*(.3+Math.random()*.4);
@@ -540,15 +574,24 @@ async function throwDie(vx,vy,gen){
     await sleep(16); if(gen!==GEN) return 0;
     if(inside&&Math.hypot(vx,vy)<.7) break;
   }
-  const n=1+Math.floor(Math.random()*6); face(n);
+  face(n);
   setDie(x,y,Math.round(a/90)*90+(Math.random()*14-7));
   die.classList.remove('fly'); die.classList.add('land'); SFX.clack(.9); SFX.thud();
   await sleep(750); die.classList.remove('land'); if(gen!==GEN) return 0;
   dieHome(true); await sleep(400); die.classList.remove('glide');
   return n;
 }
-function rollDie(p,gen){
+async function rollDie(p,gen){
   dieHome(false);
+  if(online()){                                   // en sala: la tirada llega de otro dispositivo, o la hace este
+    const m=await NET.next(S.players.indexOf(p));
+    if(gen!==GEN||m===null) return 0;
+    if(m!==NET.LOCAL){
+      const w=board.getBoundingClientRect().width, lim=v=>Math.max(-.2,Math.min(.2,+v||0))*w;
+      return throwDie(lim(m.vx),lim(m.vy),gen,Math.max(1,Math.min(6,m.f|0)));
+    }
+    if(!p.cpu&&navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive){try{navigator.vibrate(60);}catch(e){}}
+  }
   if(p.cpu) return sleep(450).then(()=>gen!==GEN?0:throwDie(0,0,gen));
   return new Promise(res=>{armed={res,gen};die.classList.add('armed');});
 }
@@ -627,7 +670,7 @@ async function doMove(pi,o,gen){
   const P=S.players[pi], from=P.t[o.ti], el=tokEls[pi][o.ti];
   if(from<0){P.t[o.ti]=0;SFX.out();renderTokens();await sleep(320);}
   else{
-    const n=o.t-from, manual=S.manual&&!P.cpu&&n<=7;   // a mano: cada toque avanza una casilla (los premios de 10 y 20 van solos)
+    const n=o.t-from, manual=S.manual&&!auto(P)&&n<=7;   // a mano: cada toque avanza una casilla (los premios de 10 y 20 van solos)
     const step=manual?100:(n>10?50:105);
     for(let q=from+1;q<=o.t;q++){
       if(manual){
@@ -671,7 +714,7 @@ async function doMove(pi,o,gen){
 async function turn(pi,gen){
   const P=S.players[pi]; let sixes=0, last=-1;
   for(;;){
-    say((sixes?P.name+' ha sacado un 6 y vuelve a tirar.':'Le toca a '+P.name+'.')+(P.cpu?'':' Arrastra el dado al tablero, o tócalo.'));
+    say((sixes?P.name+' ha sacado un 6 y vuelve a tirar.':'Le toca a '+P.name+'.')+(P.cpu?'':(auto(P)?' Juega desde otro dispositivo.':' Arrastra el dado al tablero, o tócalo.')));
     const d=await rollDie(P,gen); if(gen!==GEN) return false;
     if(d===6&&++sixes===3){
       SFX.bad();
@@ -691,10 +734,18 @@ async function turn(pi,gen){
         if(gen!==GEN) return false;
         continue;
       }
-      let o;
-      if(P.cpu){say(m.txt+'.');await sleep(650);o=cpuPick(pi,opts);}
-      else if(opts.length===1&&!S.manual){say(m.txt+(opts[0].exit?' y saca una ficha de casa.':'.'));await sleep(550);o=opts[0];}
-      else{say(m.txt+(opts[0].exit?': toca la ficha para sacarla de casa.':': toca la ficha que quieres mover.'));o=await pickToken(pi,opts);}
+      let o=null;
+      if(online()){                               // en sala: la elección llega de otro dispositivo, o se hace en este
+        const r=await NET.next(pi); if(gen!==GEN||r===null) return false;
+        if(r!==NET.LOCAL){say(m.txt+'.');await sleep(450);o=opts.find(x=>x.ti===(r.ti|0))||opts[0];}
+      }
+      if(!o){
+        if(P.cpu){say(m.txt+'.');await sleep(650);o=cpuPick(pi,opts);}
+        else if(opts.length===1&&!S.manual){say(m.txt+(opts[0].exit?' y saca una ficha de casa.':'.'));await sleep(550);o=opts[0];}
+        else{say(m.txt+(opts[0].exit?': toca la ficha para sacarla de casa.':': toca la ficha que quieres mover.'));o=await pickToken(pi,opts);}
+        if(gen!==GEN) return false;
+        if(online()) NET.put({ti:o.ti});
+      }
       if(gen!==GEN) return false;
       const bonus=await doMove(pi,o,gen); if(gen!==GEN) return false;
       last=o.ti;
@@ -752,6 +803,9 @@ function renderSetup(){
   document.querySelectorAll('#segX button').forEach(b=>b.classList.toggle('on',+b.dataset.x===(cfg.exit===6?6:5)));
   document.querySelectorAll('#segS button').forEach(b=>b.classList.toggle('on',(b.dataset.s==='1')===!!cfg.start1));
   document.querySelectorAll('#segM button').forEach(b=>b.classList.toggle('on',(b.dataset.m==='1')===!!cfg.manual));
+  $('#onl').hidden=!NET;
+  document.querySelectorAll('#segO button').forEach(b=>b.classList.toggle('on',(b.dataset.o==='1')===!!(NET&&cfg.online)));
+  $('#go').textContent=NET&&cfg.online?'Crear la sala':'Empezar';
   const box=$('#prows'); box.innerHTML='';
   ARMS[cfg.n].forEach((arm,k)=>{
     const row=document.createElement('div'); row.className='prow';
@@ -775,7 +829,9 @@ document.querySelectorAll('#segT button').forEach(b=>b.onclick=()=>{cfg.t=+b.dat
 document.querySelectorAll('#segX button').forEach(b=>b.onclick=()=>{cfg.exit=+b.dataset.x;renderSetup();});
 document.querySelectorAll('#segS button').forEach(b=>b.onclick=()=>{cfg.start1=b.dataset.s==='1';renderSetup();});
 document.querySelectorAll('#segM button').forEach(b=>b.onclick=()=>{cfg.manual=b.dataset.m==='1';renderSetup();});
+document.querySelectorAll('#segO button').forEach(b=>b.onclick=()=>{cfg.online=b.dataset.o==='1';renderSetup();});
 function openSetup(){
+  if(NET&&NET.on()){NET.host()?NET.pause():NET.leave(true);}
   GEN++; pending=null; tapRes=null; tapXY=null; armed=null; grab=null; die.classList.remove('armed','held','fly','land'); clearChoice();
   $('#end').hidden=true; renderSetup(); $('#setup').hidden=false; dieHome(false);
 }
@@ -788,10 +844,15 @@ $('#go').onclick=()=>{
     return {name:(cfg.names[k]||'').trim()||TEAM[arm],arm,cpu:!!cfg.cpu[k],t};
   });
   S={v:2,N:cfg.n<=4?4:6,T:cfg.t,players,turn:0,manual:!!cfg.manual,exit:exitN,start1:!!cfg.start1};
+  if(NET&&cfg.online){$('#setup').hidden=true;NET.create(S);return;}
+  if(NET&&NET.on()) NET.leave(true);
   $('#setup').hidden=true; log('Se sale de casa con un '+exitN+'.');
   begin();
 };
-$('#again').onclick=openSetup;
+$('#again').onclick=()=>{
+  if(NET&&NET.on()&&!NET.host()){$('#end').hidden=true;NET.show();}      // en sala decide quien la creó
+  else openSetup();
+};
 let newArmed=0;
 $('#newBtn').onclick=()=>{
   const b=$('#newBtn');
@@ -809,17 +870,24 @@ function paintMv(){
   mvBtn.setAttribute('aria-label',on?'Las fichas se mueven a mano. Cambiar a que avancen solas.':'Las fichas avanzan solas. Cambiar a moverlas a mano.');
 }
 mvBtn.onclick=()=>{
-  S.manual=!S.manual; cfg.manual=S.manual; saveCfg(); save(); paintMv();
+  S.manual=!S.manual; cfg.manual=S.manual; saveCfg(); paintMv();
   log(S.manual?'Ahora mueves tú la ficha, casilla a casilla.':'Ahora las fichas avanzan solas.');
 };
 
 // --- Arranque: retoma la partida guardada si la hay ---
+if(NET) NET.joinBox($('#salaJoin'));
 const saved=load();
-if(saved){S=saved;log('Partida retomada.');begin();}
-else{
+const blank=()=>{
   S={v:2,N:4,T:4,players:ARMS[4].map(arm=>({name:TEAM[arm],arm,cpu:false,t:[-1,-1,-1,-1]})),turn:0};
-  setGeometry(4); T=4; drawBoard(); renderAll(); face(1); paintMv(); openSetup();
+  setGeometry(4); T=4; drawBoard(); renderAll(); face(1); paintMv();
+};
+if(NET&&NET.auto()) blank();                    // se ha abierto con el enlace de una sala: se entra directamente
+else if(saved){
+  S=saved;
+  if(S.net&&!(NET&&NET.resume(S))) delete S.net; // la sala que creó este dispositivo se reabre con su partida
+  log('Partida retomada.');begin();
 }
+else{blank();openSetup();}
 dieHome(false);
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{if(!grab&&!armed&&!die.classList.contains('fly')) dieHome(false);});
 })();

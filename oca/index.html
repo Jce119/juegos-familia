@@ -37,6 +37,8 @@ input{font:inherit;-webkit-user-select:text;user-select:text}
 
 /* Tablero */
 #board{position:relative;height:calc(var(--b)*8/9);border-radius:14px;background:var(--hedge);box-shadow:0 0 0 3px var(--hedge),0 8px 0 rgba(0,0,0,.25);touch-action:none}
+#board::after{content:'';position:absolute;inset:0;border-radius:12px;pointer-events:none;z-index:1;mix-blend-mode:multiply;opacity:.55;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .3  0 0 0 .32 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+#toks{z-index:2}
 #grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(8,1fr);border-radius:12px;overflow:hidden}
 .c{position:relative;display:flex;align-items:center;justify-content:center;border:1px solid rgba(31,74,42,.13);overflow:hidden}
 .c.wt{border-top:3px solid var(--hedge)}.c.wr{border-right:3px solid var(--hedge)}.c.wb{border-bottom:3px solid var(--hedge)}.c.wl{border-left:3px solid var(--hedge)}
@@ -179,17 +181,22 @@ details li{margin:3px 0}
   <div class="sheet">
     <a class="back" href="../index.html">‹ Juegos</a>
     <h2>La Oca</h2>
-    <p>Un viaje de 63 casillas: de la granja al jardín de la oca, pasando por el bosque, el río, la playa, el desierto, la montaña y la noche.</p>
+    <p>Un viaje de 63 casillas hasta el jardín de la oca. Dos tableros: el de Navidad, entre nieve, mercadillo y juguetes, y el viaje de la granja a la noche.</p>
     <div class="lbl">¿Cuántos jugáis?</div>
     <div class="seg" id="segN"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button></div>
+    <div id="onl"><div class="lbl">¿Dónde jugáis?</div>
+    <div class="seg" id="segO"><button data-o="0">En este dispositivo</button><button data-o="1">Cada uno en el suyo</button></div></div>
     <div class="lbl">¿Contra quién?</div>
     <div class="seg" id="segV"><button data-v="0">Entre nosotros</button><button data-v="1">Contra la máquina</button></div>
     <div class="lbl">Jugadores</div>
     <div class="hint">Toca el animal para cambiarlo.</div>
     <div id="prows"></div>
+    <div class="lbl">Tablero</div>
+    <div class="seg" id="segH"><button data-h="navidad">Navidad</button><button data-h="viaje">Viaje</button></div>
     <div class="lbl">¿Quién mueve las fichas?</div>
     <div class="seg" id="segM"><button data-m="0">Se mueven solas</button><button data-m="1">Las muevo yo</button></div>
     <button class="big" id="go">Empezar el viaje</button>
+    <div id="salaJoin"></div>
     <details>
       <summary>Reglas</summary>
       <ul>
@@ -215,6 +222,7 @@ details li{margin:3px 0}
   </div>
 </div>
 
+<script src="../sala.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -275,8 +283,9 @@ const GOOSE_SYM=
 +'<path d="M53 60c6 3 12 3 18 1M51 64c5 2 10 2 15 1" fill="none" stroke="#b3c0c9" stroke-width="1.600" stroke-linecap="round"/>'
 +'<path d="M23 16.500L7 21C6 23 8 25.500 10 25.500L23 25.500C25 22.500 25 19 23 16.500Z" fill="#f6a03a" stroke="#c96f14" stroke-width="1.800" stroke-linejoin="round"/>'
 +'<path d="M8.500 22.500L22 21.200" stroke="#c96f14" stroke-width="1.300" stroke-linecap="round"/>'
-+'<circle cx="30" cy="19" r="2.700" fill="#26323a"/><circle cx="30.900" cy="18.100" r=".95" fill="#fff"/>'
-+'<circle cx="27.500" cy="25.500" r="2.600" fill="#ffaab0" opacity=".75"/>';
++'<circle cx="16" cy="20.2" r=".8" fill="#a85a10"/>'
++'<path d="M33 63c3 3 6 4 10 4M35 69c4 3 9 4 14 4M60 73c5-1 9-3 12-6" fill="none" stroke="#c3ced6" stroke-width="1.5" stroke-linecap="round"/>'
++'<circle cx="30" cy="19" r="2.7" fill="#26323a"/><circle cx="30.9" cy="18.1" r=".95" fill="#fff"/>';
 const SKY=[['#a9defa','#e9f8ff'],['#c2e7c4','#eef9ea'],['#b6e5fb','#e9f8ff'],['#a6e0ff','#eefaff'],['#ffb565','#ffe9b6'],['#c0cdf3','#f3f5ff'],['#19235a','#46549f']];
 const SCENES=[
  // la granja
@@ -327,12 +336,58 @@ const SCENES=[
  +'<path d="M0 60Q30 46 58 58T100 52V100H0z" fill="#3a4893"/><path d="M0 76Q40 64 70 74T100 70V100H0z" fill="#303c84"/><path d="M0 90Q50 82 100 90V100H0z" fill="#273272"/>'
  +'<g fill="#ffe27a"><circle cx="16" cy="70" r="1.200"/><circle cx="84" cy="64" r="1.200"/><circle cx="70" cy="84" r="1.200"/></g>'
 ];
+// --- Tablero de Navidad: cielos y paisajes nevados de cada zona ---
+const SNOW='<g fill="#fff"><circle cx="12" cy="14" r="1.4"/><circle cx="34" cy="26" r="1.1"/><circle cx="52" cy="10" r="1.3"/><circle cx="70" cy="30" r="1.1"/><circle cx="88" cy="16" r="1.4"/><circle cx="24" cy="42" r="1.1"/><circle cx="92" cy="44" r="1.1"/></g>';
+const SKY_N=[['#b3d0f0','#eef4fd'],['#c3dcee','#f1f7fb'],['#bcd8f4','#eef5fd'],['#f5c39a','#fdebd9'],['#e3c08e','#f4dfba'],['#c0cdf3','#f3f5ff'],['#121a4e','#3b4a94']];
+const SCENES_N=[
+ // el pueblo nevado
+ SNOW+'<path d="M0 58Q26 46 54 56T100 50V100H0z" fill="#e6eefb"/>'
+ +'<path d="M60 52V43l7-5 7 5v9z" fill="#c98a5a"/><path d="M58 44l9-7 9 7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><rect x="65" y="45" width="4" height="4" fill="#ffd95e"/>'
+ +'<path d="M20 56V49l6-4 6 4v7z" fill="#b9775a"/><path d="M18 50l8-6 8 6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="24" y="50" width="3.5" height="3.5" fill="#ffd95e"/>'
+ +'<path d="M0 72Q30 60 60 70T100 65V100H0z" fill="#f6f9ff"/><path d="M0 88Q50 80 100 88V100H0z" fill="#e1eaf8"/>',
+ // el bosque de abetos
+ SNOW+'<g fill="#9fc4b4"><path d="M2 66L14 28l12 38zM30 66L43 20l13 46zM60 66L72 30l12 36zM82 66L93 36l11 30z"/></g>'
+ +'<g fill="#4f8f72"><path d="M-6 72L8 38l14 34zM46 72L60 34l14 38zM74 72L88 42l14 30z"/></g>'
+ +'<g fill="#fff"><path d="M8 38l-5 12 5-3 5 3zM60 34l-5 13 5-3 5 3zM88 42l-4 11 4-3 4 3z"/></g>'
+ +'<path d="M0 72Q50 64 100 72V100H0z" fill="#f4f8ff"/><path d="M0 88Q50 80 100 88V100H0z" fill="#e1eaf8"/>',
+ // el lago helado
+ SNOW+'<path d="M0 42Q28 32 58 39T100 35V56H0z" fill="#eef3fc"/><g fill="#4f8f72"><path d="M10 42l5-14 5 14zM74 38l5-14 5 14z"/></g>'
+ +'<rect y="52" width="100" height="48" fill="#cfe9f7"/><path d="M0 52h100" stroke="#fff" stroke-width="2.5"/>'
+ +'<path d="M8 66q14-6 28 0M54 74q14-6 28 0M22 84q12-5 24 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
+ +'<path d="M60 62l10 4M16 76l8-3" stroke="#a9d3ea" stroke-width="1.4" stroke-linecap="round"/><path d="M0 94Q50 88 100 94V100H0z" fill="#f4f8ff"/>',
+ // el mercadillo
+ '<path d="M-2 14Q25 30 50 16T102 14" fill="none" stroke="#5a4632" stroke-width="1.4"/>'
+ +'<g><circle cx="10" cy="20" r="2.6" fill="#e4572e"/><circle cx="24" cy="24.500" r="2.600" fill="#ffd23f"/><circle cx="38" cy="22.500" r="2.600" fill="#2e7fd9"/><circle cx="52" cy="18" r="2.6" fill="#2f9e62"/><circle cx="66" cy="19" r="2.6" fill="#e4572e"/><circle cx="80" cy="21.500" r="2.600" fill="#ffd23f"/><circle cx="93" cy="18" r="2.6" fill="#2e7fd9"/></g>'
+ +'<path d="M0 66V44h30v22z" fill="#c98a5a"/><path d="M-2 44h34l-4-10H2z" fill="#fff"/><path d="M4 34l-2 10h7l1-10zM16 34l-1 10h7l-1-10z" fill="#d83a2b"/>'
+ +'<path d="M70 66V46h30v20z" fill="#b9775a"/><path d="M68 46h34l-4-10H72z" fill="#fff"/><path d="M76 36l-2 10h7l1-10zM88 36l-1 10h7l-1-10z" fill="#2f9e62"/>'
+ +'<path d="M0 66Q50 60 100 66V100H0z" fill="#f6f9ff"/><path d="M0 88Q50 80 100 88V100H0z" fill="#e6ecf7"/>',
+ // el taller de juguetes
+ '<path d="M12 0v78M30 0v78M48 0v78M66 0v78M84 0v78" stroke="#d1ab74" stroke-width="1.2"/>'
+ +'<rect x="0" y="26" width="100" height="4" fill="#a9773d"/><rect x="8" y="16" width="9" height="10" fill="#d83a2b"/><rect x="20" y="19" width="7" height="7" fill="#2e7fd9"/><rect x="74" y="15" width="8" height="11" fill="#2f9e62"/><rect x="85" y="18" width="8" height="8" fill="#ffd23f"/>'
+ +'<path d="M0 78h100v22H0z" fill="#b98a5c"/><path d="M0 78h100" stroke="#8a6238" stroke-width="2"/><path d="M0 89h100M26 78v11M62 78v11M44 89v11M82 89v11" stroke="#a37548" stroke-width="1.2"/>',
+ // la montaña
+ SNOW+'<path d="M-8 70L22 24l30 46z" fill="#a9a6d9"/><path d="M22 24l-8 12 5-2 3 5 4-5 5 3z" fill="#fff"/>'
+ +'<path d="M34 70L70 14l38 56z" fill="#8c87c9"/><path d="M70 14L59 31l7-3 4 6 5-6 7 4z" fill="#fff"/>'
+ +'<path d="M0 70Q50 61 100 70V100H0z" fill="#f6f8ff"/><g fill="#4f8f72"><path d="M6 74l5-13 5 13zM86 72l5-13 5 13z"/></g><path d="M0 87Q50 80 100 87V100H0z" fill="#e2e8fb"/>',
+ // la Nochebuena
+ '<g fill="#fff"><circle cx="10" cy="12" r="1.3"/><circle cx="30" cy="24" r="1"/><circle cx="48" cy="10" r="1.4"/><circle cx="60" cy="34" r="1"/><circle cx="20" cy="40" r="1"/><circle cx="94" cy="44" r="1.2"/><circle cx="68" cy="12" r="1"/></g>'
+ +'<path d="M82 8l2.2 6.300 6.300 2.200-6.300 2.200L82 25l-2.200-6.300-6.300-2.200 6.300-2.200z" fill="#fff3b8"/>'
+ +'<path d="M0 60Q30 48 58 58T100 52V100H0z" fill="#aebbe0"/><path d="M0 76Q40 66 70 74T100 70V100H0z" fill="#cdd7ef"/><path d="M0 90Q50 83 100 90V100H0z" fill="#e6ecfa"/>'
+ +'<g fill="#ffd95e"><rect x="14" y="54" width="2.4" height="2.4"/><rect x="20" y="52" width="2.4" height="2.4"/><rect x="78" y="50" width="2.4" height="2.4"/></g>'
+];
+// Gorro rojo para la oca de Navidad (se dibuja sobre la cabeza)
+const HAT='<path d="M22 17C22 6 34 1 42 9C46 13 48 19 49 25C42 18 32 15 22 17Z" fill="#d83a2b" stroke="#8f2117" stroke-width="1.8" stroke-linejoin="round"/>'
+ +'<path d="M21.500 17.500C28 14 36 15 41 19.500" fill="none" stroke="#4d5b64" stroke-width="7.4" stroke-linecap="round"/><path d="M21.500 17.500C28 14 36 15 41 19.500" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
+ +'<circle cx="49.500" cy="26.500" r="4.300" fill="#fff" stroke="#4d5b64" stroke-width="1.8"/>';
 (function defs(){
   let d='<linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d6e1e9"/></linearGradient>'
    +'<radialGradient id="gGold" cx="50%" cy="55%" r="70%"><stop offset="0" stop-color="#fffbe0"/><stop offset="1" stop-color="#ffc93a"/></radialGradient>';
   SKY.forEach((c,i)=>{d+='<linearGradient id="gS'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient>';});
   d+='<symbol id="goose" viewBox="0 0 100 100">'+GOOSE_SYM+'</symbol>';
   SCENES.forEach((x,i)=>{d+='<symbol id="z'+i+'" viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#gS'+i+')"/>'+x+'</symbol>';});
+  SKY_N.forEach((c,i)=>{d+='<linearGradient id="gN'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient>';});
+  SCENES_N.forEach((x,i)=>{d+='<symbol id="n'+i+'" viewBox="0 0 100 100"><rect width="100" height="100" fill="url(#gN'+i+')"/>'+x+'</symbol>';});
+  d+='<symbol id="gooseN" viewBox="0 0 100 100">'+GOOSE_SYM+HAT+'</symbol>';
   const h=document.createElement('div'); h.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
   h.innerHTML='<svg width="0" height="0" aria-hidden="true"><defs>'+d+'</defs></svg>';
   document.body.insertBefore(h,document.body.firstChild);
@@ -393,11 +448,293 @@ const SPECIAL={
   +'<path d="M38 22h40l-9 12 9 12H38z" fill="#e4572e" stroke="#a8391a" stroke-width="2.200" stroke-linejoin="round"/>'
   +'<path d="M52 27l2.100 4.300 4.700.7-3.400 3.300.8 4.700-4.200-2.200-4.200 2.200.8-4.700-3.400-3.300 4.700-.7z" fill="#fff"/>'
 };
+// --- Figuras de las casillas normales, dibujadas a mano en una casilla de 100 x 100 (el suelo queda hacia y = 85) ---
+const O='#39434c';
+const st=w=>' stroke="'+O+'" stroke-width="'+(w||1.8)+'" stroke-linejoin="round" stroke-linecap="round"';
+const P=(d,f,w)=>'<path d="'+d+'" fill="'+f+'"'+(w===0?'':st(w))+'/>';
+const L=(d,c,w)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+(w||1.8)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+const E=(cx,cy,rx,ry,f,w)=>'<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'"'+(w===0?'':st(w))+'/>';
+const C=(cx,cy,r,f,w)=>E(cx,cy,r,r,f,w);
+const R=(x,y,w,h,f,rx,sw)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(rx||0)+'" fill="'+f+'"'+(sw===0?'':st(sw))+'/>';
+const glow=(cx,cy,r,f,o)=>'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+f+'" opacity="'+o+'"/>';
+const eye=(x,y,r)=>C(x,y,r||1.9,'#1f262c',0)+C(x+.6,y-.6,(r||1.9)*.36,'#fff',0);
+const rot=(a,cx,cy,g)=>'<g transform="rotate('+a+' '+cx+' '+cy+')">'+g+'</g>';
+const tier=(d,dh,f1,f2)=>P(d,f1,0)+P(dh,f2,0)+L(d,O,1.8);
+const ear=(x,y,a)=>rot(a,x,y+24,P('M'+x+' '+y+'C'+(x+6)+' '+(y+6)+' '+(x+6)+' '+(y+16)+' '+x+' '+(y+24)+'C'+(x-6)+' '+(y+16)+' '+(x-6)+' '+(y+6)+' '+x+' '+y+'Z','#f2c94c')+L('M'+(x-4)+' '+(y+8)+'l4 4 4-4M'+(x-4)+' '+(y+14)+'l4 4 4-4','#c9952a',1.3));
+function starD(cx,cy,r0){let d='';for(let i=0;i<10;i++){const a=Math.PI*i/5-Math.PI/2,r=i%2?r0*.45:r0;d+=(i?'L':'M')+(cx+Math.cos(a)*r).toFixed(1)+' '+(cy+Math.sin(a)*r).toFixed(1);}return d+'Z';}
+const FLAKE='M50 16V84M50 28l-7-7M50 28l7-7M50 72l-7 7M50 72l7 7M50 40l-5-5M50 40l5-5M50 60l-5 5M50 60l5 5';
+const FIG={
+ // la granja: gallo, trigo, tractor, vaca, girasol, oveja
+ 1:P('M60 60C72 54 82 40 78 26C70 34 64 46 56 54Z','#2f6b5a')+P('M62 62C78 60 90 48 90 36C80 44 72 52 58 58Z','#3f8a6c')+P('M62 66C78 68 92 62 94 52C84 58 74 60 60 62Z','#1f4f47')
+  +L('M47 74v10M55 74v10','#e0a02a',2.6)+L('M42 85h8M50 85h8','#e0a02a',2.6)
+  +P('M34 54C34 44 44 42 52 45C62 49 68 57 66 66C64 74 54 78 46 76C38 74 34 64 34 54Z','#c9662b')
+  +P('M36 58C30 50 30 38 34 30C38 24 46 26 46 34C46 42 44 50 47 58Z','#e9b24a')
+  +P('M45 56C53 54 60 58 62 65C56 71 49 71 45 67Z','#8a3f1c')
+  +P('M33 28C31 22 36 20 37 25C38 19 43 20 42 25C45 21 49 24 46 29Z','#d83a2b')+P('M33 38C31 41 32 45 35 45C37 45 38 41 36 38Z','#d83a2b')
+  +P('M32 33L24 35L32 38Z','#f2b233')+eye(37,33),
+ 2:L('M50 86C49 70 46 54 40 42','#c9952a',2.6)+L('M50 86C51 70 54 54 60 42','#c9952a',2.6)+L('M50 86V38','#c9952a',2.6)
+  +ear(38,18,-16)+ear(62,18,16)+ear(50,14,0)
+  +L('M50 80C42 78 38 72 38 68M50 76C58 74 62 68 62 64','#8fb04a',2.4)+P('M43 62h14v7H43z','#b5522d'),
+ 3:L('M27 50V36','#59636e',3.4)+R(20,50,26,14,'#3f9e57',3)+P('M42 64V42h14V28h13l7 16v20Z','#3f9e57')+P('M59 32h8l5 11H59z','#cfeefa',1.4)
+  +R(17,54,5,4,'#ffe27a',1,1.2)+C(66,70,15,'#2b3238')+C(66,70,7.5,'#f2c029')+C(66,70,2.4,'#2b3238',0)+C(30,76,9,'#2b3238')+C(30,76,4.2,'#f2c029'),
+ 4:L('M80 46C87 50 87 60 85 68','#39434c',2.2)+P('M83 66l3 6 2-6z','#39434c',0)
+  +R(34,64,6,20,'#fff',1,1.6)+R(44,66,6,18,'#eee9df',1,1.6)+R(62,64,6,20,'#fff',1,1.6)+R(71,66,6,18,'#eee9df',1,1.6)
+  +P('M34 82h6v3h-6zM44 82h6v3h-6zM62 82h6v3h-6zM71 82h6v3h-6z','#2b2f36',0)+E(62,69,7,4.5,'#f4a9b4',1.5)
+  +P('M30 50C30 41 40 39 54 39C68 39 81 41 81 51V60C81 67 74 69 56 69C40 69 30 67 30 60Z','#fff')
+  +P('M45 40C53 39 59 43 57 50C52 54 44 51 43 45Z','#2b2f36',0)+P('M66 53C72 50 79 54 79 61C75 66 68 66 64 61Z','#2b2f36',0)
+  +L('M23 33C21 29 22 26 25 24M31 33C33 30 36 29 38 30','#e8dcc0',2.6)+P('M32 36l9-4-2 9z','#fff',1.6)
+  +P('M18 42C18 33 26 31 32 35C36 39 36 51 32 57C28 61 20 59 18 53Z','#fff')+P('M27 34C32 33 35 37 34 43C30 44 26 41 27 34Z','#2b2f36',0)
+  +E(22,55,7,5,'#f4b9a8',1.6)+C(20,55,.9,'#39434c',0)+C(24,55,.9,'#39434c',0)+eye(26,44),
+ 7:L('M50 86V54','#3f8f50',4)+P('M50 72C38 70 32 62 32 56C42 56 48 62 50 68Z','#4fae5b')+P('M50 66C62 64 68 56 68 50C58 50 52 56 50 62Z','#4fae5b')
+  +[0,26,51,77,103,129,154,180,206,231,257,283,309,334].map(a=>rot(a,50,36,E(50,15,5,9,'#ffc83a',1.3))).join('')
+  +C(50,36,12,'#6b4423')+C(50,36,6.5,'#4a2f18',0)+C(46,32,1.2,'#8a6238',0)+C(54,33,1.2,'#8a6238',0)+C(51,40,1.2,'#8a6238',0),
+ 8:R(38,66,5,18,'#2b2f36',1,0)+R(46,68,5,16,'#2b2f36',1,0)+R(60,66,5,18,'#2b2f36',1,0)+R(68,68,5,16,'#2b2f36',1,0)
+  +C(42,54,12,'#f7f3ea')+C(68,56,12,'#f7f3ea')+C(56,48,14,'#f7f3ea')+C(54,62,13,'#f7f3ea')+C(44,64,9,'#f7f3ea')+C(66,65,9,'#f7f3ea')
+  +C(52,56,13,'#f7f3ea',0)+C(46,56,9,'#f7f3ea',0)+C(62,58,9,'#f7f3ea',0)+L('M50 50c3-2 6-1 7 2M58 62c3-2 6-1 7 2','#d9d2c2',1.5)
+  +P('M34 46l-8-3 3 8z','#2b2f36',1.4)+E(28,54,8,10,'#2b2f36')+C(31,44,6,'#f7f3ea')+C(25,52,1.6,'#fff',0)+C(25.3,52.2,.8,'#1f262c',0),
+ // el bosque: pino, seta, búho, erizo, castaña, ciervo
+ 10:R(46,70,8,16,'#7a5632',1)+tier('M50 44L84 76H16Z','M50 44V76H16Z','#235f3f','#2c7550')+tier('M50 28L78 60H22Z','M50 28V60H22Z','#2a7049','#368a5c')+tier('M50 12L72 44H28Z','M50 12V44H28Z','#2f7f52','#3f9966'),
+ 11:P('M42 86C40 74 42 64 44 56H56C58 64 60 74 58 86Z','#f6efe0')+L('M44 66C48 68 52 68 56 66','#d9cdb4',1.5)
+  +E(50,56,34,5.5,'#f1e3c8')+P('M16 56C16 34 32 22 50 22C68 22 84 34 84 56C70 51 30 51 16 56Z','#d83a2b')
+  +C(36,36,4.5,'#fff',0)+C(54,30,3.5,'#fff',0)+C(66,42,4.5,'#fff',0)+C(48,44,3,'#fff',0)+C(26,46,3,'#fff',0)+C(76,50,2.5,'#fff',0),
+ 13:R(18,82,64,5,'#7a5632',2.5)+L('M42 82v-4M46 82v-4M54 82v-4M58 82v-4','#e0a02a',2.2)
+  +P('M33 30L30 18L42 26ZM67 30L70 18L58 26Z','#6b4429')+E(50,54,23,28,'#8a5a36')+E(50,62,14,18,'#dcc09a',1.4)
+  +L('M44 56l3 3 3-3 3 3 3-3M44 64l3 3 3-3 3 3 3-3M46 72l2 2 2-2 2 2 2-2','#a9825a',1.4)
+  +P('M28 52C24 60 26 72 32 78C34 68 34 60 32 52Z','#6b4429')+P('M72 52C76 60 74 72 68 78C66 68 66 60 68 52Z','#6b4429')
+  +C(40,42,10,'#f1dfc0')+C(60,42,10,'#f1dfc0')+C(40,42,5.5,'#f2b233',1.2)+C(60,42,5.5,'#f2b233',1.2)+C(40,42,2.6,'#1f262c',0)+C(60,42,2.6,'#1f262c',0)
+  +P('M50 45L46.5 52H53.5Z','#e0a02a',1.4),
+ 15:P('M30 70L26 58L33 60L32 49L39 53L41 42L47 49L51 38L56 47L62 38L65 48L72 41L73 52L81 48L79 59L86 59L83 72Z','#6b4a2f')
+  +L('M42 60l-2-6M52 58l-1-7M62 58l1-7M72 62l3-5M48 66l-2-5M60 66l0-6M70 68l2-5','#4a3220',1.6)
+  +P('M34 72C24 72 14 70 11 66C15 59 24 56 34 58Z','#e3c49a')+C(31,58,3.4,'#c9a074',1.4)+C(11.5,66,2.4,'#1f262c',0)+eye(23,63)
+  +E(38,74,5,2.6,'#e3c49a',1.4)+E(66,74,5,2.6,'#e3c49a',1.4),
+ 16:L('M50 28V21','#39434c',2.4)+P('M50 28C70 30 83 46 83 62C83 76 68 85 50 85C32 85 17 76 17 62C17 46 30 30 50 28Z','#7a3b1e')
+  +P('M25 70C34 80 66 80 75 70C68 88 32 88 25 70Z','#d1ad7d',0)+L('M30 50C33 41 40 36 47 35','#b3683e',3),
+ 17:L('M45 62V84M53 63V84M69 63V84M75 60V84','#9a5f30',3.4)+L('M45 84.5h.5M53 84.5h.5M69 84.5h.5M75 84.5h.5','#39434c',3.6)
+  +P('M79 48l6-3-2 7z','#fff',1.4)
+  +P('M38 52C38 45 48 43 60 43C72 43 80 46 80 54C80 61 72 65 60 65C48 65 38 61 38 52Z','#b9773f')
+  +P('M44 62C50 66 66 66 74 62C70 66 50 67 44 62Z','#e3c49a',0)+C(54,50,1.6,'#e9c9a0',0)+C(62,48,1.6,'#e9c9a0',0)+C(68,53,1.6,'#e9c9a0',0)
+  +L('M28 32C26 24 28 17 32 12M27 24l-6-4M29 18l6-3M34 32C35 24 39 19 45 17M36 26h7M40 21l2-5','#7a5632',2.2)
+  +P('M36 34l7-5-1 8z','#b9773f',1.5)+P('M42 58L33 36C31 31 26 31 22 33L17 39C19 43 26 43 31 41L40 62Z','#b9773f')
+  +C(17.5,39.5,1.8,'#1f262c',0)+eye(27,36),
+ // el río: pez, canoa, rana, tortuga, pato
+ 20:P('M68 54L88 40C85 50 85 58 88 68Z','#2f6fb0')+P('M38 42C44 32 54 32 60 45Z','#2f6fb0')
+  +P('M14 54C22 40 44 36 58 44C64 48 68 52 70 54C68 56 64 60 58 64C44 72 22 68 14 54Z','#3f8fd0')
+  +P('M18 58C28 66 46 68 58 62C46 72 26 70 18 58Z','#bfe0f5',0)
+  +L('M32 44C36 50 36 58 32 64','#2f6fb0',1.6)+P('M42 56C48 56 52 60 50 64C46 64 42 60 42 56Z','#2f6fb0',1.4)
+  +L('M46 46c3 2 3 5 0 7M54 48c3 2 3 5 0 7','#8cc3ea',1.4)+eye(24,51,2.6),
+ 21:L('M30 34L62 72','#7a5632',3.2)+P('M60 68l9 3-1 11-9-5z','#a8642f',1.5)
+  +P('M8 56C18 73 82 73 92 56C76 63 24 63 8 56Z','#a8642f')+P('M8 56C24 50 76 50 92 56C76 63 24 63 8 56Z','#7a4420')
+  +L('M30 61v7M50 63v7M70 61v7','#7a4420',1.6)+L('M14 81q6-3 12 0t12 0M56 83q6-3 12 0t12 0','#fff',1.6),
+ 22:P('M58 62C70 56 82 64 80 78H56C62 74 64 68 58 62Z','#4f9a34')+L('M70 78h12M42 78h10','#4f9a34',3)
+  +P('M30 72C28 58 38 48 52 48C66 48 76 58 76 72Z','#5fae3e')+P('M34 72C36 64 44 60 52 60C60 60 66 64 68 72Z','#d7e9a8',0)
+  +P('M24 62C22 54 28 46 38 46C46 46 50 52 48 60C44 67 30 69 24 62Z','#6dbf4a')
+  +C(37,45,5.5,'#6dbf4a')+C(37,45,3.2,'#f2c029',1)+C(37,45,1.5,'#1f262c',0)
+  +L('M25 61C30 64 38 64 44 60','#39434c',1.5)+C(58,54,1.5,'#4f9a34',0)+C(64,58,1.5,'#4f9a34',0),
+ 24:P('M40 68l-4 12h10l2-10zM68 68l4 12h-10l-2-10z','#9bbf6a')+P('M84 66l6 4-6 2z','#9bbf6a',1.4)
+  +P('M30 62C22 62 13 58 13 52C13 46 22 45 27 50L34 58Z','#9bbf6a')+eye(19,51)
+  +P('M30 67C30 46 44 38 58 38C72 38 85 48 85 67Z','#5f8f3e')+L('M44 67l6-12h16l6 12M50 55l-6-10M66 55l8-9M58 55V40','#3f6a28',1.6)
+  +P('M28 66h59v5H28z','#8ab35a'),
+ 25:P('M80 52l10-6-3 10z','#5a4632',1.5)
+  +P('M26 62C26 50 40 47 56 49C70 51 80 54 85 51C83 66 70 77 52 77C36 77 26 72 26 62Z','#b99a78')
+  +P('M26 62C26 54 32 50 40 49C38 58 40 68 46 76C34 75 26 70 26 62Z','#7a4a2f',0)
+  +P('M48 56C58 53 70 56 78 60C70 68 58 70 50 66Z','#8f7a62',1.6)+P('M62 60l10 1-6 5z','#3f6fd0',0)
+  +P('M30 56C24 50 24 42 28 36L40 38C40 46 40 50 44 56Z','#1f7a4a')+L('M27 50C32 53 38 53 43 50','#fff',2.4)
+  +C(32,36,9.5,'#1f7a4a')+P('M24 36L10 39C10 42 12 44 15 44L25 42Z','#f2c029',1.5)+eye(31,34)
+  +L('M12 81q8-4 16 0t16 0 16 0 16 0 16 0','#fff',2),
+ // la playa: concha, cangrejo, sombrilla, delfín, velero, isla
+ 28:P('M38 80h24l5 7H33z','#e3b08e')+P('M50 82C30 82 15 64 17 46C19 32 34 23 50 23C66 23 81 32 83 46C85 64 70 82 50 82Z','#f8dcc8')
+  +L('M50 82L50 24M50 82L36 26M50 82L64 26M50 82L25 34M50 82L75 34M50 82L18 48M50 82L82 48','#e0a88a',1.8)+L('M24 62C36 70 64 70 76 62','#fff',2),
+ 29:L('M34 62L22 70M34 66L20 78M36 70L26 84M66 62L78 70M66 66L80 78M64 70L74 84','#c9401f',3)+L('M34 54L22 44M66 54L78 44','#c9401f',4)
+  +P('M22 44C14 42 10 34 14 28C16 32 20 32 22 30C22 34 26 36 28 40Z','#e4572e')+P('M78 44C86 42 90 34 86 28C84 32 80 32 78 30C78 34 74 36 72 40Z','#e4572e')
+  +E(50,62,23,15,'#e4572e')+L('M38 68C46 72 54 72 62 68','#c9401f',1.6)
+  +L('M43 49V42M57 49V42','#c9401f',2.4)+C(43,41,3,'#fff',1.3)+C(57,41,3,'#fff',1.3)+C(43,41,1.3,'#1f262c',0)+C(57,41,1.3,'#1f262c',0),
+ 30:R(54,77,32,8,'#3f8fd0',2,1.6)+L('M58 81h24','#fff',1.6)+L('M46 34L54 86','#7a5632',3)
+  +P('M10 48C14 26 40 14 62 20C78 24 88 38 86 50C70 40 38 38 10 48Z','#e4572e',0)
+  +P('M46 17C38 24 32 34 30 43L44 41C43 32 43 24 46 17Z','#fff',0)+P('M62 20C62 28 64 36 68 43L80 47C74 38 68 28 62 20Z','#fff',0)
+  +L('M10 48C14 26 40 14 62 20C78 24 88 38 86 50C70 40 38 38 10 48Z',O,1.8)+C(46,16,2.2,'#f2c029',1.2),
+ 33:L('M20 83q8-5 16 0t16 0 16 0 16 0','#fff',2.4)+C(22,72,1.6,'#fff',0)+C(80,68,1.6,'#fff',0)+C(30,66,1.2,'#fff',0)
+  +P('M84 72L94 64C92 72 92 76 96 82C90 80 86 78 82 78Z','#4a7ba0')+P('M52 35C55 24 64 23 67 30C62 32 60 36 61 42Z','#4a7ba0')
+  +P('M14 46C26 30 50 28 66 40C76 48 82 60 85 74C77 67 70 63 64 63C52 65 36 62 26 54C20 52 16 50 14 46Z','#5d8fb5')
+  +P('M18 48C28 58 48 62 64 60C52 66 34 62 26 54C22 52 20 50 18 48Z','#e3edf4',0)
+  +P('M14 46L5 49L15 50Z','#5d8fb5',1.5)+P('M40 56C42 64 48 68 54 66C50 62 48 58 48 56Z','#4a7ba0',1.5)+eye(24,45),
+ 34:L('M50 66V14','#7a5632',2.8)+P('M53 20L82 60H53Z','#fff')+P('M47 26L22 60H47Z','#f3ead6')+L('M53 34h10M53 46h19','#e4572e',2.4)
+  +P('M50 14l10 3-10 4z','#e4572e',1.3)+P('M16 66H84L74 81H26Z','#b5522d')+L('M20 71h60','#fff',2)
+  +L('M8 87q7-4 14 0t14 0 14 0 14 0 14 0 14 0','#fff',2),
+ 35:E(50,81,37,7,'#7fd0f0',0)+P('M18 79C28 65 72 65 82 79Z','#f6dc9c')
+  +L('M54 73C52 58 52 46 58 34','#8a5a2b',5)+L('M52.5 64h4M52.5 56h4M53.5 48h4M55.5 41h4','#6b4420',1.4)
+  +P('M58 34C48 24 34 26 28 34C38 32 48 34 58 34Z','#3f9950')+P('M58 34C68 22 82 24 88 34C78 32 68 34 58 34Z','#3f9950')
+  +P('M58 34C52 22 54 12 62 8C60 18 62 26 58 34Z','#4fae5b')+P('M58 34C46 34 38 42 36 52C46 46 54 42 58 34Z','#2f8046')+P('M58 34C70 34 78 42 80 52C70 46 62 42 58 34Z','#2f8046')
+  +C(56,37,2.6,'#6b4420',1.2)+C(61,38,2.6,'#6b4420',1.2),
+ // el desierto: cactus, camello, sol, escorpión, pirámides, lagarto
+ 37:P('M44 60H35a6.5 6.5 0 0 1-6.5-6.5V46a4.5 4.5 0 0 1 9 0v6h6.5z','#4f9a55')+P('M56 50h9a6.5 6.5 0 0 0 6.5-6.5V38a4.5 4.5 0 0 0-9 0v4H56z','#4f9a55')
+  +P('M43 86V30a7 7 0 0 1 14 0V86Z','#57a85e')+L('M47 32V84M53 32V84','#3f8048',1.4)
+  +C(50,23,3.4,'#ff8fb3',1.3)+C(33,41,2.4,'#ff8fb3',1.1)+C(67,33,2.4,'#ff8fb3',1.1)+E(30,86,7,3,'#c98f52',1.3)+E(72,87,5,2.4,'#c98f52',1.3),
+ 38:L('M82 50C87 54 87 62 85 68','#b98445',2.4)
+  +L('M44 62V84M52 63V84M70 63V84M77 60V84','#c9954f',4)+L('M44 85h.5M52 85h.5M70 85h.5M77 85h.5','#7a5632',4.2)
+  +P('M38 54C38 46 44 44 50 42C53 30 64 28 69 40C76 43 82 48 82 55C82 62 74 65 60 65C48 65 38 62 38 54Z','#d9a55f')
+  +P('M49 46h23l3 14H47z','#c9402b',1.5)+L('M51 51h21M50 56h23','#f2c94c',1.5)
+  +P('M42 58C36 52 31 42 29 31L37 29C39 39 43 47 48 53Z','#d9a55f')
+  +P('M37 31C38 24 31 20 25 22L16 28C15 32 20 35 26 33L37 34Z','#d9a55f')+P('M34 23l5-5 1 7z','#d9a55f',1.4)+eye(28,27),
+ 39:glow(50,50,31,'#ffe27a',.35)+[0,30,60,90,120,150,180,210,240,270,300,330].map(a=>rot(a,50,50,P('M46 27L50 12L54 27Z','#ffab2e',1.4))).join('')
+  +C(50,50,18,'#ffc83a')+P('M38 46C40 38 48 34 56 36C48 38 42 42 38 46Z','#ffe9a0',0),
+ 40:L('M40 60L28 66M42 64L32 74M46 66L40 78M60 60L70 68M58 64L66 76','#8a4a1f',2.6)+L('M36 54L26 48M40 50L34 40','#8a4a1f',3.4)
+  +P('M26 48C18 48 14 42 16 36C18 40 22 40 24 38C24 42 28 44 30 46Z','#b5652d')+P('M34 40C30 34 32 26 38 24C38 28 40 30 44 30C40 32 38 36 38 40Z','#b5652d')
+  +E(66,56,6,5.5,'#b5652d')+E(56,58,8,7,'#b5652d')+E(44,58,10,8,'#b5652d')
+  +C(72,50,5,'#b5652d')+C(77,42,4.6,'#b5652d')+C(78,33,4.2,'#b5652d')+C(74,25,3.8,'#b5652d')
+  +P('M72 24C68 20 66 14 70 12C70 16 72 18 76 20Z','#7a3b1e',1.4)+eye(39,56,1.5),
+ 43:glow(76,24,9,'#fff4c2',1)+P('M52 82L72 50L92 82Z','#e2a85a',0)+P('M72 50L92 82H80Z','#c08a42',0)+L('M52 82L72 50L92 82Z',O,1.8)
+  +P('M10 82L42 30L74 82Z','#eeb968',0)+P('M42 30L74 82H56Z','#c9944a',0)+L('M26 66h24M32 56h14M38 46h6','#d9a55f',1.4)+L('M10 82L42 30L74 82Z',O,1.8),
+ 44:L('M34 42L22 50M42 38L50 26M58 62L48 72M66 60L78 54','#3f7f48',3.4)
+  +L('M26 30C40 34 44 50 54 56C64 62 74 62 84 78','#2f6a3a',11.5)+L('M26 30C40 34 44 50 54 56C64 62 74 62 84 78','#5fae5a',8)
+  +L('M84 78C88 84 90 86 93 86','#2f6a3a',4)+C(24,28,7.5,'#5fae5a')+C(21,25,1.3,'#1f262c',0)+C(27,24.5,1.3,'#1f262c',0)
+  +C(36,37,1.6,'#f2c94c',0)+C(44,46,1.6,'#f2c94c',0)+C(52,54,1.6,'#f2c94c',0)+C(62,59,1.6,'#f2c94c',0)+C(72,64,1.6,'#f2c94c',0),
+ // la montaña: montaña, cabra montesa, águila, cumbre con bandera, copo de nieve
+ 46:P('M10 84L44 26L62 54L72 42L92 84Z','#8f97a8',0)+P('M44 26L62 54L56 84H40Z','#737b8c',0)+P('M72 42L92 84H76Z','#737b8c',0)
+  +P('M44 26L34 43l6-3 5 6 5-7 4 4z','#fff',0)+P('M72 42l-5 8 5-2 5 4z','#fff',0)+L('M10 84L44 26L62 54L72 42L92 84Z',O,1.8)
+  +P('M16 84l6-14 6 14zM27 84l5-11 5 11z','#2f7f52',1.3),
+ 47:P('M12 86L24 71H80L90 86Z','#9aa3b0')+L('M44 60V72M51 61V72M66 61V72M72 59V72','#8a6a4a',3)
+  +P('M38 50C38 44 46 42 58 42C70 42 76 46 76 52C76 58 70 62 58 62C46 62 38 58 38 50Z','#a9825a')+P('M76 48l5-4-1 6z','#a9825a',1.3)
+  +L('M34 32C36 22 44 16 52 18M30 32C30 20 38 12 48 12','#6b5a48',2.8)
+  +P('M42 56L36 38C34 33 29 32 25 34L21 40C23 44 28 44 33 42L40 60Z','#a9825a')+L('M24 43C24 47 25 50 27 52','#6b5a48',2)+eye(29,37),
+ 48:P('M43 64h14l4 12H39z','#fff')
+  +P('M50 46C40 36 24 30 6 34C14 40 20 46 28 52C34 57 44 60 50 60C56 60 66 57 72 52C80 46 86 40 94 34C76 30 60 36 50 46Z','#5a3d28')
+  +L('M14 38l6 8M22 40l5 9M30 42l4 9M86 38l-6 8M78 40l-5 9M70 42l-4 9','#3f2a1c',1.5)
+  +E(50,56,7,12,'#4a3220')+C(50,42,6.5,'#fff')+P('M50 44L47 50H53Z','#f2b233',1.3)+C(47.5,41,1,'#1f262c',0)+C(52.5,41,1,'#1f262c',0),
+ 49:E(24,34,12,5,'#fff',0)+E(80,46,10,4,'#fff',0)
+  +P('M16 86L50 22L84 86Z','#e3ecf8',0)+P('M50 22L84 86H62L55 54Z','#b9c9e6',0)+L('M36 60l8-6 6 8','#b9c9e6',1.6)+L('M16 86L50 22L84 86Z',O,1.8)
+  +L('M50 22V8','#7a5632',2.2)+P('M50 8l12 4-12 5z','#e4572e',1.3),
+ 51:[0,60,120].map(a=>rot(a,50,50,L(FLAKE,'#6f9bd6',6))).join('')+[0,60,120].map(a=>rot(a,50,50,L(FLAKE,'#f3f9ff',3))).join('')+C(50,50,4,'#f3f9ff',1.4),
+ // la noche: luna, murciélago, castillo, estrella, vela, tulipán
+ 55:glow(52,48,32,'#fff3b8',.18)+P('M60 18A30 30 0 1 0 78 66A25 25 0 1 1 60 18Z','#ffe08a')+C(40,40,3,'#f2c94c',0)+C(46,60,4,'#f2c94c',0)+C(36,54,2,'#f2c94c',0),
+ 56:P('M50 50C42 40 28 36 10 42C17 45 20 50 20 55C26 50 31 52 33 58C37 54 42 56 45 62L50 58L55 62C58 56 63 54 67 58C69 52 74 50 80 55C80 50 83 45 90 42C72 36 58 40 50 50Z','#5a4a70')
+  +L('M50 50L20 55M50 50L33 58M50 50L80 55M50 50L67 58','#3a2d4a',1.3)
+  +P('M45 40L43 30L49 37ZM55 40L57 30L51 37Z','#3a2d4a',1.4)+E(50,54,6,10,'#3a2d4a')+C(50,43,6,'#3a2d4a')
+  +C(47.5,42,1.2,'#ffd23f',0)+C(52.5,42,1.2,'#ffd23f',0),
+ 57:R(34,46,32,40,'#c3c9d3',0,0)+P('M30 46V38h6v4h6v-4h6v4h4v-4h6v4h6v-4h6v8Z','#c3c9d3')+L('M34 60h32','#a3abb7',1.4)
+  +R(14,40,18,46,'#aeb6c1',0,1.8)+R(68,40,18,46,'#aeb6c1',0,1.8)
+  +P('M11 40L23 18L35 40Z','#c9502e')+P('M65 40L77 18L89 40Z','#c9502e')
+  +L('M23 18V8M77 18V8',O,1.8)+P('M23 8l8 3-8 3z','#f2c029',1.2)+P('M77 8l8 3-8 3z','#f2c029',1.2)
+  +P('M43 86V70a7 7 0 0 1 14 0v16Z','#6b4a2a')+R(20,52,5,9,'#2a3140',2.5,1.3)+R(75,52,5,9,'#2a3140',2.5,1.3)+R(47,52,6,8,'#ffd95e',3,1.3),
+ 60:glow(50,52,36,'#fff3b8',.15)+P(starD(50,52,32),'#ffc83a')+P(starD(50,52,18),'#ffe58a',0)+L('M16 20v8M12 24h8M84 70v8M80 74h8','#fff',2),
+ 61:glow(50,30,22,'#ffd95e',.3)+P('M50 12C58 22 58 32 50 38C42 32 42 22 50 12Z','#ff9f2e')+P('M50 22C54 27 54 32 50 36C46 32 46 27 50 22Z','#ffe27a',0)
+  +L('M50 38v6','#39434c',2)+P('M41 44h18v34H41z','#f6efe0')+P('M41 44h18v6c-3 3-4-2-7 1s-4 4-6 0-3 1-5-1z','#fff',1.4)
+  +L('M70 80a5 5 0 1 0 8 4','#c9952a',2.8)+P('M30 78h40l-5 9H35z','#c9952a'),
+ 62:L('M50 86V50','#3f8f50',4)+P('M50 80C40 74 34 60 36 48C44 56 50 66 50 76Z','#4fae5b')+P('M50 74C60 68 66 56 64 46C56 52 50 62 50 70Z','#4fae5b')
+  +P('M34 26C34 42 41 52 50 52C59 52 66 42 66 26L58 36L50 22L42 36Z','#e8508c',0)+P('M50 22L58 36C58 44 54 50 50 52C46 50 42 44 42 36Z','#f27aa8',0)
+  +L('M34 26C34 42 41 52 50 52C59 52 66 42 66 26L58 36L50 22L42 36Z',O,1.8)
+};
+// --- Figuras del tablero de Navidad ---
+const mitt=x=>E(x-2,60,5,8,'#3f8fd0')+P('M'+x+' 80V52c0-13 20-13 20 0v28Z','#3f8fd0')+L('M'+(x+4)+' 56h12M'+(x+4)+' 62h12','#bfe0f5',1.6)+R(x-2,74,24,10,'#fff',4);
+const FIG_N={
+ // el pueblo nevado: casita, muñeco de nieve, buzón, farola, corona, trineo
+ 1:R(63,24,8,16,'#b5522d',0)+E(67,24,6,2.6,'#fff')+R(22,50,56,34,'#e9c9a0',0)+P('M12 52L50 20L88 52Z','#fff')+L('M17 52h66','#b5522d',3.4)
+  +P('M44 84V67a6 6 0 0 1 12 0v17Z','#7a4420')+R(28,58,10,10,'#ffd95e',1,1.4)+R(62,58,10,10,'#ffd95e',1,1.4)+L('M33 58v10M28 63h10M67 58v10M62 63h10','#7a4420',1.2)
+  +C(50,62,3.4,'#2f7f52',1.2)+C(50,62,1,'#d83a2b',0),
+ 2:L('M34 46L20 36M66 46L80 36M20 36l-3-6M80 36l4-5','#7a5632',2.4)+C(50,68,18,'#fff')+C(50,42,13,'#fff')
+  +P('M37 50C42 55 58 55 63 50L62 56C58 60 42 60 38 56Z','#d83a2b',1.5)+P('M58 56l8 14-7 1-5-13z','#d83a2b',1.5)
+  +R(35,28,30,4,'#2b3238',2)+R(40,14,20,15,'#2b3238',2)+L('M40 25h20','#d83a2b',2.6)
+  +C(45,40,1.5,'#1f262c',0)+C(55,40,1.5,'#1f262c',0)+P('M50 43l13 3-13 2z','#f08a24',1.2)+C(50,64,1.6,'#1f262c',0)+C(50,72,1.6,'#1f262c',0),
+ 3:R(46,56,8,30,'#7a5632',1)+P('M24 58V42a12 12 0 0 1 24 0h28v16Z','#d83a2b')+L('M48 42v16','#a8291c',1.6)+L('M56 48h14','#2b3238',2.6)
+  +P('M58 40l12-8v14z','#fff',1.3)+L('M76 46V28','#39434c',2)+P('M76 28h8v6h-8z','#f2c029',1.3)+P('M24 42a12 12 0 0 1 24 0h28v-3.500H48a12 12 0 0 0-23 0z','#fff',1.3),
+ 4:R(40,82,20,5,'#2b3238',2)+R(47,40,6,44,'#2b3238',2)+glow(50,31,17,'#ffd95e',.3)+P('M40 40L44 22h12l4 18Z','#ffd95e')+P('M40 22h20l-4-7H44z','#2b3238')
+  +P('M50 56l-11-6v12zM50 56l11-6v12z','#d83a2b',1.5)+C(50,56,2.6,'#a8291c',1.2),
+ 7:'<circle cx="50" cy="48" r="22" fill="none" stroke="#235f3f" stroke-width="15"/><circle cx="50" cy="48" r="22" fill="none" stroke="#3f9966" stroke-width="7" stroke-dasharray="5 6"/>'
+  +'<circle cx="50" cy="48" r="29.500" fill="none"'+st(1.8)+'/><circle cx="50" cy="48" r="14.500" fill="none"'+st(1.8)+'/>'
+  +C(36,32,2.8,'#d83a2b',1.1)+C(66,34,2.8,'#d83a2b',1.1)+C(72,54,2.8,'#d83a2b',1.1)+C(30,56,2.8,'#d83a2b',1.1)+C(50,26,2.8,'#d83a2b',1.1)
+  +P('M50 70l-13-7v14zM50 70l13-7v14z','#d83a2b',1.5)+P('M47 72l-5 13 6-3zM53 72l5 13-6-3z','#d83a2b',1.4)+C(50,70,3,'#a8291c',1.2),
+ 8:L('M20 81C13 81 11 73 17 70M20 81H78C85 81 87 74 83 70','#7a5632',3.2)+L('M32 70v11M66 70v11','#7a5632',3)
+  +P('M38 60C35 46 44 40 50 46C56 40 64 47 61 60Z','#8a5a36')+L('M45 47c3 2 7 2 10 0','#f2c94c',2)
+  +P('M68 44C77 46 79 56 75 60H66Z','#d83a2b')+P('M24 60H76L80 70H22Z','#d83a2b')+L('M26 65h50','#f2c029',1.8),
+ // el bosque de abetos: abeto nevado, acebo, búho, piña, reno, hoguera
+ 10:FIG[10]+P('M50 12L61 28L55 26L50 30L45 26L39 28Z','#fff',0)+P('M30 49l8-11 5 5 7-4 7 4 5-5 8 11-9-4-5 4-6-4-6 4-5-4z','#fff',0)+P('M24 66l9-12 5 6 12-5 12 5 5-6 9 12-10-4-5 4-11-5-11 5-5-4z','#fff',0),
+ 11:[0,1].map(k=>'<g'+(k?' transform="translate(100 0) scale(-1 1)"':'')+'>'+P('M50 62C42 58 40 50 34 52C34 44 26 44 22 36C30 36 30 28 38 30C38 22 46 24 48 32C50 40 50 52 50 62Z','#2f7f52')+L('M48 58C44 50 38 42 30 38','#235f3f',1.5)+'</g>').join('')
+  +C(44,68,7,'#d83a2b')+C(56,68,7,'#d83a2b')+C(50,58,7,'#d83a2b')+C(42,65,1.6,'#fff',0)+C(54,65,1.6,'#fff',0)+C(48,55,1.6,'#fff',0),
+ 13:FIG[13]+P('M30 24C34 12 60 10 68 22C62 22 40 22 30 24Z','#d83a2b',1.5)+L('M30 24C40 21 60 21 70 23','#fff',4.500)+C(70,16,4,'#fff',1.4),
+ 15:L('M50 20v-7','#7a5632',2.6)+P('M50 20C67 30 72 52 62 74C56 85 44 85 38 74C28 52 33 30 50 20Z','#8a5a36')
+  +L('M40 36l10 6 10-6M36 48l14 7 14-7M36 60l14 7 14-7M40 72l10 5 10-5','#5a3a20',1.8)+L('M50 26v14M43 44v8M57 44v8M50 56v8M43 68v5M57 68v5','#5a3a20',1.4),
+ 16:FIG[17]+C(17.5,39.5,3,'#d83a2b',1.2)+L('M41 60C39 54 36 46 33 38','#d83a2b',2.6)+C(39,58,2.2,'#f2c029',1.1),
+ 17:glow(50,54,30,'#ffb02e',.25)+L('M24 84L72 72M76 84L28 72','#7a5632',6)+L('M24 84L72 72M76 84L28 72','#a9773d',2)
+  +P('M50 22C62 36 68 46 64 60C62 70 56 76 50 76C44 76 38 70 36 60C34 50 40 44 42 36C46 40 48 34 50 22Z','#ff8a2e')
+  +P('M50 44C56 52 58 58 56 66C54 72 52 74 50 74C48 74 46 72 44 66C42 60 46 54 50 44Z','#ffd95e',0),
+ // el lago helado: patines, gorro, manoplas, chocolate, pingüino
+ 20:L('M26 82h50c5 0 7-3 7-7M36 74v8M62 74v8','#8d97a3',3)+P('M32 26h16v28C58 56 70 60 72 74H32Z','#fff')+R(30,22,20,8,'#d83a2b',3)
+  +L('M40 34h8M40 40h8M40 46h8','#8d97a3',1.8)+P('M32 66h40l1 8H32z','#dfe6ee',1.4),
+ 21:P('M24 68C24 42 36 28 50 28C64 28 76 42 76 68Z','#d83a2b')+L('M28 50l7 6 7-6 8 6 8-6 7 6 7-6','#fff',2.6)+L('M30 60h40','#f2c029',2)
+  +R(20,64,60,15,'#fff',7)+L('M30 68v8M40 68v8M50 68v8M60 68v8M70 68v8','#d9e2ec',1.6)+C(50,22,9,'#fff'),
+ 22:L('M32 78C28 92 72 92 68 78','#d83a2b',2)+mitt(22)+'<g transform="translate(100 0) scale(-1 1)">'+mitt(22)+'</g>',
+ 24:L('M40 32c-4-5 4-8 0-13M52 32c-4-5 4-8 0-13M62 34c-3-4 3-7 0-11','#fff',2.6)
+  +L('M68 54c13 0 13 20 0 20',O,8.5)+L('M68 54c13 0 13 20 0 20','#d83a2b',5)
+  +P('M28 44h40v26a14 14 0 0 1-14 14H42a14 14 0 0 1-14-14Z','#d83a2b')+E(48,44,20,5,'#6b4423')+R(40,40,7,6,'#fff',2,1.2)+R(50,41,7,6,'#fff',2,1.2)
+  +L('M30 58h36','#fff',2.6)+P(starD(48,70,6),'#fff',0),
+ 25:L('M42 84h8M52 84h8','#f08a24',3.4)+E(50,56,19,27,'#2b3238')+E(50,61,12,20,'#fff',1.4)+P('M30 50C24 56 24 66 28 72L34 60Z','#2b3238',1.5)+P('M70 50C76 56 76 66 72 72L66 60Z','#2b3238',1.5)
+  +C(44,40,2.2,'#fff',0)+C(56,40,2.2,'#fff',0)+C(44.500,40.300,1,'#1f262c',0)+C(55.500,40.300,1,'#1f262c',0)+P('M46 45h8l-4 6z','#f08a24',1.3)
+  +P('M36 50C42 54 58 54 64 50L63 56C58 59 42 59 37 56Z','#d83a2b',1.4)+P('M58 56l5 12-6 1-3-11z','#d83a2b',1.4),
+ // el mercadillo: turrón, castañas asadas, bastón de caramelo, galleta, campana, farolillo
+ 28:P('M16 58L60 42L84 54L40 72Z','#f6e6bd')+P('M16 58L40 72V84L16 70Z','#d9c08a')+P('M40 72L84 54V66L40 84Z','#e8d3a2')
+  +E(36,58,4,2.4,'#b9773f',1)+E(50,52,4,2.4,'#b9773f',1)+E(62,56,4,2.4,'#b9773f',1)+E(48,63,4,2.4,'#b9773f',1)+E(70,51,3.6,2.2,'#b9773f',1)
+  +L('M48 76l28-12','#c9ad75',1.6),
+ 29:P('M28 40L50 88L72 40Z','#efe3c8')+L('M38 40l12 44M50 40v46M62 40L50 84','#d9c7a0',1.4)
+  +C(40,36,9,'#7a3b1e')+C(60,36,9,'#7a3b1e')+C(50,28,9,'#7a3b1e')+L('M36 33c1-3 3-4 5-4M56 33c1-3 3-4 5-4M46 25c1-3 3-4 5-4','#b3683e',2)
+  +P('M28 40h44l-3 5H31z','#e0d0ac',1.4),
+ 30:L('M60 86V40a13 13 0 0 0-26 0v6',O,15)+L('M60 86V40a13 13 0 0 0-26 0v6','#fff',11.500)
+  +'<path d="M60 86V40a13 13 0 0 0-26 0v6" fill="none" stroke="#d83a2b" stroke-width="11.500" stroke-dasharray="7 9"/>'
+  +P('M60 62l-12-6v12zM60 62l12-6v12z','#2f9e62',1.5)+C(60,62,2.8,'#1f7244',1.2),
+ 33:C(50,28,12,'#b9773f')+P('M38 42h24l14-7 5 10-17 9v10l9 20H61l-11-14-11 14H27l9-20V54l-17-9 5-10Z','#b9773f')
+  +L('M22 40l5 9M78 40l-5 9M31 78h10M59 78h10','#fff',2.6)+C(50,52,2.4,'#d83a2b',1)+C(50,62,2.4,'#2f9e62',1)
+  +C(45,26,1.6,'#fff',0)+C(55,26,1.6,'#fff',0)+L('M45 32c3 3 7 3 10 0','#fff',1.8),
+ 34:C(50,77,5,'#c9952a')+P('M50 22C62 22 68 34 68 50C68 60 72 66 79 71H21C28 66 32 60 32 50C32 34 38 22 50 22Z','#f2c029')
+  +L('M40 34C38 40 38 50 38 56','#ffe58a',3)+L('M24 66h52','#c9952a',2)+L('M45 22a5 5 0 1 1 10 0','#c9952a',2.8)
+  +P('M50 20l-12-7v13zM50 20l12-7v13z','#d83a2b',1.5)+C(50,20,2.8,'#a8291c',1.2),
+ 35:glow(50,56,26,'#ffd95e',.3)+L('M44 22a6 6 0 1 1 12 0','#2b3238',2.6)+P('M32 38L50 22L68 38Z','#2b3238')+R(36,38,28,38,'#2b3238',2)+R(40,42,20,30,'#ffe9a0',1,1.2)
+  +P('M50 48C55 54 55 62 50 66C45 62 45 54 50 48Z','#ff9f2e',1.2)+L('M50 42v30','#2b3238',1.6)+R(32,76,36,7,'#2b3238',2),
+ // el taller de juguetes: regalo, tren, tambor, peonza, calcetín, bola
+ 37:R(26,50,48,35,'#d83a2b',2)+R(22,40,56,12,'#e4572e',2)+R(45,40,10,45,'#ffd23f',0,1.4)
+  +P('M50 40C42 26 28 28 34 38C38 42 46 42 50 40Z','#ffd23f')+P('M50 40C58 26 72 28 66 38C62 42 54 42 50 40Z','#ffd23f')+C(50,39,3,'#e0a02a',1.2),
+ 38:C(30,22,5,'#fff',1.3)+C(38,14,7,'#fff',1.3)+P('M25 44h16l-2-7H27z','#2b3238')+R(28,44,10,10,'#2b3238',0)
+  +R(18,52,36,22,'#d83a2b',3)+R(50,34,24,40,'#2e7fd9',3)+R(55,40,14,11,'#cfeefa',1,1.3)+L('M20 62h32','#f2c029',2.4)
+  +P('M12 74h8v-8h-6z','#f2c029',1.4)+C(28,78,7,'#2b3238')+C(28,78,2.6,'#f2c029',0)+C(46,78,7,'#2b3238')+C(46,78,2.6,'#f2c029',0)+C(64,76,9,'#2b3238')+C(64,76,3.4,'#f2c029',0),
+ 39:L('M30 22L62 40M70 22L38 40','#a9773d',3.4)+C(30,22,4,'#e9c9a0',1.4)+C(70,22,4,'#e9c9a0',1.4)
+  +P('M26 44v28a24 8 0 0 0 48 0V44Z','#d83a2b')+L('M26 48L34 78L42 51L50 80L58 51L66 78L74 48','#f2c029',2)
+  +E(50,44,24,8,'#f6efe0')+L('M26 70a24 8 0 0 0 48 0','#f2c029',3),
+ 40:R(46,18,8,16,'#7a5632',2)+P('M26 40C26 32 74 32 74 40C74 54 58 66 50 86C42 66 26 54 26 40Z','#3f8fd0')+E(50,38,24,7,'#6fb0e6')
+  +L('M29 48C40 54 60 54 71 48','#f2c029',3)+L('M36 60C44 64 56 64 64 60','#d83a2b',3)+L('M14 56c-3 6-3 12 0 18M86 56c3 6 3 12 0 18','#fff',2),
+ 43:L('M52 16c0-7 10-7 10 0','#39434c',2)+P('M40 22V60C40 74 48 84 60 84H76C87 84 89 70 79 68C70 66 62 62 62 54V22Z','#d83a2b')
+  +P('M40 62C40 74 48 84 60 84H64C54 80 48 72 48 62Z','#fff',0)+P('M70 67C82 66 90 74 84 82C90 76 86 69 79 68Z','#fff',0)
+  +L('M40 22V60C40 74 48 84 60 84H76C87 84 89 70 79 68C70 66 62 62 62 54V22',O,1.8)+R(36,16,30,13,'#fff',5)+P(starD(51,44,6),'#f2c029',0),
+ 44:L('M50 26v-8a4 4 0 1 1 4 4','#c9952a',2.2)+R(44,24,12,8,'#f2c029',2)+C(50,58,26,'#d83a2b')
+  +L('M26 52l8 6 8-6 8 6 8-6 8 6 8-6','#fff',2.8)+L('M27 66h46','#f2c029',2.4)+P('M34 44C36 38 42 34 48 34C42 38 38 42 34 44Z','#ff8f7f',0),
+ // la montaña: montaña, esquís, cabaña nevada, cumbre con bandera, copo de nieve
+ 46:FIG[46],
+ 47:L('M24 84L64 18M40 86L80 20','#39434c',2.4)+C(26,80,4,'none',2)+C(42,82,4,'none',2)
+  +L('M34 86L48 20c1-6 6-6 6-1',O,9)+L('M34 86L48 20c1-6 6-6 6-1','#d83a2b',6)+L('M56 86L70 20c1-6 6-6 6-1',O,9)+L('M56 86L70 20c1-6 6-6 6-1','#2e7fd9',6)
+  +L('M40 56l6 1M62 56l6 1','#fff',3),
+ 48:L('M66 22c-4-5 4-7 0-12','#fff',3)+R(62,26,8,14,'#7a4420',0)+R(24,52,52,32,'#8a5a36',0)+L('M24 60h52M24 68h52M24 76h52','#6b4420',1.6)
+  +P('M14 54L50 24L86 54Z','#fff')+P('M43 84V66h14v18Z','#5a3a20')+R(60,60,10,9,'#ffd95e',1,1.4)+R(28,60,10,9,'#ffd95e',1,1.4)+C(54,76,1.2,'#f2c029',0),
+ 49:FIG[49],
+ 51:FIG[51],
+ // la Nochebuena: luna, estrella fugaz, corona de rey, estrella, vela, pandereta
+ 55:FIG[55],
+ 56:'<path d="M54 46L8 82L60 58Z" fill="#ffe58a" opacity=".55"/><path d="M58 50L22 86L64 60Z" fill="#fff" opacity=".35"/>'+P(starD(64,40,20),'#ffc83a')+P(starD(64,40,11),'#ffe58a',0)+L('M20 26v8M16 30h8M86 72v6M83 75h6','#fff',2),
+ 57:P('M20 72L16 36L36 52L50 26L64 52L84 36L80 72Z','#f2c029')+R(20,68,60,12,'#c9952a',2)+C(16,35,4,'#d83a2b',1.4)+C(50,25,4.4,'#2e7fd9',1.4)+C(84,35,4,'#d83a2b',1.4)
+  +C(34,74,3,'#d83a2b',1.2)+C(50,74,3,'#2f9e62',1.2)+C(66,74,3,'#2e7fd9',1.2)+L('M30 60l6-4M56 44l-3 8','#ffe58a',2.4),
+ 60:FIG[60],
+ 61:FIG[61],
+ 62:L('M30 72l-8 14M40 78l-2 10M70 72l8 14','#d83a2b',2.6)+L('M34 76l-4 12M66 76l4 12','#2f9e62',2.6)
+  +C(50,50,29,'#b5652d')+C(50,50,21,'#f6efe0')+[20,90,160,230,300].map(a=>rot(a,50,50,C(50,25,4.4,'#c9ccd2',1.3)+C(50,25,1.4,'#8d97a3',0))).join('')
+  +L('M40 46c4-4 8-4 12 0M46 56c4-3 8-3 10 1','#e3d7bf',2)
+};
+const ZN={viaje:['la granja','el bosque','el río','la playa','el desierto','la montaña','la noche'],
+          navidad:['el pueblo nevado','el bosque de abetos','el lago helado','el mercadillo','el taller de juguetes','la montaña','la Nochebuena']};
+// Tablero por defecto: Navidad del 1 de diciembre al 7 de enero; el resto del año, el de viaje
+function defTheme(){const d=new Date(),m=d.getMonth();return m===11||(m===0&&d.getDate()<=7)?'navidad':'viaje';}
+let TH=defTheme();
+const zname=i=>ZN[TH][Math.max(0,ZONES.indexOf(zoneOf(i)))];
 // Dibujo completo de una casilla: paisaje de su zona y, encima, lo que le toque
 function tileScene(i,sp,zi){
-  const bg='<use href="#z'+zi+'" width="100" height="100"'+(i%2?' transform="translate(100 0) scale(-1 1)"':'')+'/>';
-  if(!sp) return bg+SHADOW;
-  if(sp.t==='oca') return SPECIAL.oca+'<use href="#goose" x="8" y="9" width="86" height="86"'+(OCAS.indexOf(i)%2?' transform="translate(102 0) scale(-1 1)"':'')+'/>';
+  const xm=TH==='navidad';
+  const bg='<use href="#'+(xm?'n':'z')+zi+'" width="100" height="100"'+(i%2?' transform="translate(100 0) scale(-1 1)"':'')+'/>';
+  if(!sp) return bg+SHADOW+((xm?FIG_N:FIG)[i]||'');
+  if(sp.t==='oca') return SPECIAL.oca+'<use href="#goose'+(xm?'N':'')+'" x="8" y="9" width="86" height="86"'+(OCAS.indexOf(i)%2?' transform="translate(102 0) scale(-1 1)"':'')+'/>';
   if(sp.t==='meta') return SPECIAL.meta;
   return bg+SPECIAL[sp.t];
 }
@@ -451,29 +788,65 @@ let S=null, GEN=0;
 let cfg={n:2,names:['','','','','',''],cpu:[false,false,false,false,false,false],ani:[0,1,2,3,4,5],manual:false};
 try{const c=JSON.parse(localStorage.getItem(KEY+'-cfg')); if(c&&c.names&&c.names.length===6&&c.cpu&&c.ani&&c.ani.length===6) cfg=c;}catch(e){}
 const saveCfg=()=>{try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}};
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
-function clearSave(){try{localStorage.removeItem(KEY);}catch(e){}}
+// En sala guarda quien la creó (y con eso pone al día a quien se reconecte); los demás no tocan su partida guardada
+function save(){
+  if(NET&&NET.on()){if(!NET.host()) return; NET.snap(S);}
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+}
+function clearSave(){if(NET&&NET.on()&&!NET.host()) return; try{localStorage.removeItem(KEY);}catch(e){}}
 function load(){
   try{const r=JSON.parse(localStorage.getItem(KEY)); if(r&&r.v===2&&Array.isArray(r.players)&&r.players.length>=2) return r;}catch(e){}
   return null;
+}
+
+// --- Sala: cada uno en su dispositivo (ver ../sala.js) ---
+const okState=r=>!!(r&&r.v===2&&Array.isArray(r.players)&&r.players.length>=2&&r.players.length<=6&&Number.isInteger(r.turn)&&r.turn>=0&&r.turn<r.players.length
+  &&r.players.every(p=>p&&typeof p.name==='string'&&Number.isInteger(p.pos)&&p.pos>=0&&p.pos<=64&&Number.isInteger(p.col)&&p.col>=0&&p.col<6));
+const NET=window.Sala?window.Sala({game:'oca',title:'La Oca',
+  seats:s=>s.players.map(p=>({name:p.name,ico:p.ani,col:COL[p.col],cpu:!!p.cpu})),
+  begin:s=>{
+    if(!okState(s)) return;
+    s.players.forEach(p=>{p.name=p.name.slice(0,14);p.ani=String(p.ani||'🙂').slice(0,4);p.cpu=!!p.cpu;p.skip=Math.max(0,Math.min(3,p.skip|0));p.why=String(p.why||'').slice(0,40);});
+    S=s; if(!NET.host()) S.manual=!!cfg.manual;
+    startGame();
+  },
+  halt:()=>{stopGame();$('#setup').hidden=true;$('#end').hidden=true;},
+  joining:()=>{stopGame();$('#setup').hidden=true;$('#end').hidden=true;},
+  leave:()=>openSetup(),
+  note:t=>log(t)}):null;
+const online=()=>!!(NET&&NET.playing());
+// ¿Avanza solo en este dispositivo? La máquina, y en sala también quien juega desde otro dispositivo
+const auto=p=>!!p.cpu||(online()&&!NET.mine(S.players.indexOf(p)));
+function stopGame(){GEN++; tapRes=null; tapXY=null; armed=null; grab=null; die.classList.remove('armed','held','fly','land'); $('#acts').innerHTML='';}
+function startGame(){
+  stopGame(); setTheme(ZN[S.theme]?S.theme:defTheme());
+  $('#setup').hidden=true; $('#end').hidden=true;
+  log(online()?'Sala '+NET.code()+': cada uno juega en su dispositivo.':'Toca cualquier casilla para saber qué es.'); face(1);
+  buildTokens(); paintMv(); dieHome(false); run(++GEN);
 }
 
 // --- Construcción del tablero ---
 const board=$('#board'), grid=$('#grid'), toks=$('#toks');
 const log=txt=>{$('#log').textContent=txt;};
 const say=txt=>{$('#msg').textContent=txt;$('#acts').innerHTML='';};
-POS.forEach(([r,c],i)=>{
+// El tablero se puede volver a dibujar al cambiar de tablero (Navidad / Viaje)
+function buildBoard(){
+  grid.innerHTML='';
+  POS.forEach(([r,c],i)=>{
   const sp=SPEC[i], z=zoneOf(i), d=document.createElement('div');
   d.className='c'+(sp?' sp '+sp.t:'')+(z.night&&i?' night':'')
     +(isOpen(i,-1,0)?'':' wt')+(isOpen(i,0,1)?'':' wr')+(isOpen(i,1,0)?'':' wb')+(isOpen(i,0,-1)?'':' wl');
   d.style.gridRow=r+1; d.style.gridColumn=c+1;
   d.style.background=i%2?z.a:z.b;
   d.innerHTML='<svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+tileScene(i,sp,ZONES.indexOf(z))+'</svg>'
-    +(i?'<span class="num">'+i+'</span>':'')+(sp?'':'<span class="art">'+ART[i]+'</span>');
-  d.onclick=()=>log(sp?(i?i+' · ':'')+sp.n+': '+RULE[sp.t]:'Casilla '+i+', en '+z.n+'.');
+    +(i?'<span class="num">'+i+'</span>':'')+(sp||FIG[i]?'':'<span class="art">'+ART[i]+'</span>');
+  d.onclick=()=>log(sp?(i?i+' · ':'')+sp.n+': '+RULE[sp.t]:'Casilla '+i+', en '+zname(i)+'.');
   grid.appendChild(d);
-});
-(function garden(){
+  });
+  garden();
+}
+function garden(){
+  const xm=TH==='navidad';
   const fl=(x,y,c,r)=>'<g transform="translate('+x+' '+y+')"><circle r="'+r+'" cy="'+(-r*1.5)+'" fill="'+c+'"/><circle r="'+r+'" cx="'+(r*1.5)+'" fill="'+c+'"/><circle r="'+r+'" cy="'+(r*1.5)+'" fill="'+c+'"/><circle r="'+r+'" cx="'+(-r*1.5)+'" fill="'+c+'"/><circle r="'+(r*.85)+'" fill="#f08a24"/></g>';
   const tree=(x,y,k)=>'<g transform="translate('+x+' '+y+') scale('+k+')"><ellipse cy="26" rx="16" ry="4" fill="#000" opacity=".15"/><rect x="-4" y="6" width="8" height="20" rx="2" fill="#8a5a2b"/><circle cy="-6" r="20" fill="#3f9950"/><circle cx="-12" cy="4" r="12" fill="#3f9950"/><circle cx="12" cy="4" r="12" fill="#3f9950"/><circle cx="-6" cy="-12" r="9" fill="#5cb56a"/><circle cx="7" cy="-2" r="2.600" fill="#e4572e"/><circle cx="-10" cy="2" r="2.600" fill="#e4572e"/></g>';
   const lily=(x,y,r,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#3fa35b"/><path d="M'+x+' '+y+'l'+r+' '+(-r*.5)+'v'+r+'z" fill="#8fd6f2"/>'+(f?'<circle cx="'+(x-r*.2)+'" cy="'+(y-r*.1)+'" r="'+(r*.38)+'" fill="#ff8fb3"/><circle cx="'+(x-r*.2)+'" cy="'+(y-r*.1)+'" r="'+(r*.16)+'" fill="#ffd23f"/>':'');
@@ -483,17 +856,31 @@ POS.forEach(([r,c],i)=>{
   s+='<path d="M40 -6C40 58 92 72 160 114" fill="none" stroke="#d9c690" stroke-width="26" stroke-linecap="round"/><path d="M40 -6C40 58 92 72 160 114" fill="none" stroke="#fbeec4" stroke-width="20" stroke-linecap="round"/><path d="M40 -6C40 58 92 72 160 114" fill="none" stroke="#e6d39d" stroke-width="2.500" stroke-dasharray="3 12" stroke-linecap="round"/>';
   s+='<ellipse cx="258" cy="134" rx="126" ry="58" fill="#3f9fd0"/><ellipse cx="258" cy="129" rx="120" ry="53" fill="url(#gp)"/>';
   s+='<path d="M170 122q10-6 20 0M306 160q10-6 20 0M214 170q10-6 20 0M338 112q8-5 16 0M250 98q8-5 16 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>';
-  s+=lily(344,138,12,true)+lily(182,154,10,false)+lily(292,92,9,true)+lily(356,160,7,false);
+  if(!xm) s+=lily(344,138,12,true)+lily(182,154,10,false)+lily(292,92,9,true)+lily(356,160,7,false);
   s+='<path d="M372 118V92M379 122V98M365 124V102" stroke="#3f8a4f" stroke-width="3" stroke-linecap="round"/><g fill="#8a5a2b"><rect x="370" y="84" width="4" height="12" rx="2"/><rect x="377" y="90" width="4" height="12" rx="2"/></g>';
   s+='<use href="#goose" x="196" y="62" width="84" height="84"/><ellipse cx="240" cy="139" rx="30" ry="8" fill="#9fdcf5"/><path d="M214 140q26-9 52 0" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>';
   s+='<use href="#goose" x="282" y="104" width="58" height="58" transform="translate(622 0) scale(-1 1)"/><ellipse cx="310" cy="157" rx="21" ry="6" fill="#8fd3f0"/><path d="M292 158q18-7 36 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>';
   s+='<use href="#goose" x="150" y="100" width="44" height="44"/><ellipse cx="173" cy="140.500" rx="16" ry="4.500" fill="#9fdcf5"/>';
   s+=tree(22,146,1)+tree(382,40,.8)+tree(134,30,.62);
-  [[28,62,'#ff8fb3'],[60,150,'#fff'],[98,178,'#ffd23f'],[66,104,'#fff'],[356,24,'#ff8fb3'],[330,188,'#ffd23f'],[150,184,'#ff8fb3'],[110,66,'#ffd23f'],[82,36,'#fff'],[388,96,'#fff'],[120,140,'#ff8fb3'],[52,186,'#ffd23f'],[176,58,'#fff'],[300,58,'#ffd23f']].forEach(q=>{s+=fl(q[0],q[1],q[2],3);});
+  [[28,62,'#ff8fb3'],[60,150,'#fff'],[98,178,'#ffd23f'],[66,104,'#fff'],[356,24,'#ff8fb3'],[330,188,'#ffd23f'],[150,184,'#ff8fb3'],[110,66,'#ffd23f'],[82,36,'#fff'],[388,96,'#fff'],[120,140,'#ff8fb3'],[52,186,'#ffd23f'],[176,58,'#fff'],[300,58,'#ffd23f']].forEach(q=>{if(!xm) s+=fl(q[0],q[1],q[2],3);});
   s+='<rect x="98" y="9" width="212" height="42" rx="21" fill="#1f4a2a" opacity=".25"/><rect x="96" y="6" width="212" height="42" rx="21" fill="#fff8e7" stroke="#1f4a2a" stroke-width="3"/><text x="202" y="36" text-anchor="middle" font-family="Baloo 2,system-ui,sans-serif" font-weight="800" font-size="26" fill="#1f4a2a">El jardín de la oca</text>';
   s+='</svg>';
+  if(xm){
+    // jardín nevado: nieve, estanque helado, ocas con gorro y un árbol de Navidad con regalos
+    const sw=[['#a9e391','#f7faff'],['#62b867','#d6e2f5'],['#b3e9f9','#eaf6fc'],['#4dafde','#a9d7ee'],['#3f9fd0','#8fc3e0'],['#9fdcf5','#dcf0fa'],['#8fd3f0','#dcf0fa'],['#8fd6f2','#cfe9f7']];
+    sw.forEach(q=>{s=s.split(q[0]).join(q[1]);});
+    s=s.split('href="#goose"').join('href="#gooseN"');
+    s=s.split('<circle cx="-6" cy="-12" r="9" fill="#5cb56a"/>').join('<path d="M-17 -12C-12 -30 12 -30 17 -12C10 -17 5 -10 0 -15C-5 -10 -10 -17 -17 -12Z" fill="#fff"/>');
+    const xt='<g transform="translate(96 150)"><ellipse cy="34" rx="34" ry="6" fill="#000" opacity=".12"/><rect x="-5" y="18" width="10" height="16" fill="#7a5632"/>'
+      +'<path d="M0 -8L34 22H-34Z" fill="#235f3f"/><path d="M0 -30L26 0H-26Z" fill="#2a7049"/><path d="M0 -50L18 -22H-18Z" fill="#2f7f52"/>'
+      +'<path d="M-18 -22l8-4 10 4 10-4 8 4M-26 0l12-5 14 5 14-5 12 5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
+      +'<g><circle cx="-8" cy="-14" r="3.2" fill="#e4572e"/><circle cx="9" cy="-8" r="3.2" fill="#ffd23f"/><circle cx="-14" cy="8" r="3.2" fill="#2e7fd9"/><circle cx="4" cy="10" r="3.2" fill="#e4572e"/><circle cx="18" cy="14" r="3.2" fill="#ffd23f"/><circle cx="-2" cy="-32" r="2.800" fill="#2e7fd9"/></g>'
+      +'<path d="M0 -62l2.800 7 7.400.800-5.600 5 1.700 7.300L0 -45.700l-6.300 3.800 1.700-7.300-5.600-5 7.400-.800z" fill="#ffd23f" stroke="#c9952a" stroke-width="1.200"/>'
+      +'<rect x="-34" y="22" width="16" height="13" fill="#e4572e"/><rect x="-28" y="22" width="4" height="13" fill="#ffd23f"/><rect x="18" y="24" width="14" height="11" fill="#2e7fd9"/><rect x="23" y="24" width="4" height="11" fill="#fff"/></g>';
+    s=s.replace('<rect x="98" y="9" width="212" height="42"',xt+'<rect x="98" y="9" width="212" height="42"');
+  }
   const g=document.createElement('div'); g.id='garden'; g.innerHTML=s; grid.appendChild(g);
-})();
+}
 
 // --- Fichas (capa sobre el tablero, se deslizan de casilla en casilla) ---
 let tokEls=[];
@@ -537,7 +924,7 @@ function setTurn(pi){
   const p=S.players[pi], t=$('#turn');
   document.documentElement.style.setProperty('--pc',COL[p.col]);
   t.textContent=p.ani+' '+p.name;
-  const sm=document.createElement('small'); sm.textContent=(p.pos?'en '+zoneOf(p.pos).n:'en la salida')+(p.cpu?' · máquina':''); t.appendChild(sm);
+  const sm=document.createElement('small'); sm.textContent=(p.pos?'en '+zname(p.pos):'en la salida')+(p.cpu?' · máquina':(online()?(NET.mine(pi)?' · en este dispositivo':' · en otro dispositivo'):'')); t.appendChild(sm);
 }
 function popAt(pos,txt,colIdx){
   const [x,y]=cellXY(pos), d=document.createElement('div'); d.className='pop'; d.textContent=txt; d.style.setProperty('--c',COL[colIdx]);
@@ -555,7 +942,7 @@ function tapGo(){if(tapRes){const r=tapRes;tapRes=null;tapXY=null;$('#acts').inn
 // Muestra un mensaje y espera. Las personas siguen tocando «Seguir» o el tablero; los automáticos, solos.
 function ask(p,msg){
   say(msg);
-  if(p&&p.cpu) return sleep(1050);
+  if(p&&auto(p)) return sleep(1050);
   return new Promise(res=>{
     tapRes=res;
     const b=document.createElement('button'); b.textContent='Seguir';
@@ -592,8 +979,10 @@ function face(n){die.querySelectorAll('i').forEach((el,k)=>el.classList.toggle('
 function setDie(x,y,a){dieX=x;dieY=y;dieA=a;die.style.left=x+'px';die.style.top=y+'px';die.style.transform='rotate('+a+'deg)';}
 function dieHome(anim){const r=mat.getBoundingClientRect();die.classList.toggle('glide',!!anim);setDie(r.left+r.width/2,r.top+r.height/2,0);}
 addEventListener('resize',()=>{if(!grab&&!die.classList.contains('fly')) dieHome(false);});
-async function throwDie(vx,vy,gen){
+async function throwDie(vx,vy,gen,forced){
   const br=board.getBoundingClientRect(), mg=die.offsetWidth*.62;
+  const n=forced||1+Math.floor(Math.random()*6);
+  if(!forced&&online()) NET.put({f:n,vx:vx/br.width,vy:vy/br.width});
   const x0=br.left+mg,x1=br.right-mg,y0=br.top+mg,y1=br.bottom-mg;
   let x=dieX,y=dieY,a=dieA,sp=Math.hypot(vx,vy),inside=x>x0&&x<x1&&y>y0&&y<y1;
   const tx=br.left+br.width*(.3+Math.random()*.4), ty=br.top+br.height*(.3+Math.random()*.4);
@@ -620,15 +1009,24 @@ async function throwDie(vx,vy,gen){
     await sleep(16); if(gen!==GEN) return 0;
     if(inside&&Math.hypot(vx,vy)<.7) break;
   }
-  const n=1+Math.floor(Math.random()*6); face(n);
+  face(n);
   setDie(x,y,Math.round(a/90)*90+(Math.random()*14-7));
   die.classList.remove('fly'); die.classList.add('land'); SFX.clack(.9); SFX.thud();
   await sleep(750); die.classList.remove('land'); if(gen!==GEN) return 0;
   dieHome(true); await sleep(400); die.classList.remove('glide');
   return n;
 }
-function rollDie(p,gen){
+async function rollDie(p,gen){
   dieHome(false);
+  if(online()){                                   // en sala: la tirada llega de otro dispositivo, o la hace este
+    const m=await NET.next(S.players.indexOf(p));
+    if(gen!==GEN||m===null) return 0;
+    if(m!==NET.LOCAL){
+      const w=board.getBoundingClientRect().width, lim=v=>Math.max(-.2,Math.min(.2,+v||0))*w;
+      return throwDie(lim(m.vx),lim(m.vy),gen,Math.max(1,Math.min(6,m.f|0)));
+    }
+    if(!p.cpu&&navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive){try{navigator.vibrate(60);}catch(e){}}
+  }
   if(p.cpu) return sleep(450).then(()=>gen!==GEN?0:throwDie(0,0,gen));
   return new Promise(res=>{armed={res,gen};die.classList.add('armed');});
 }
@@ -664,7 +1062,7 @@ async function walk(pi,steps,gen){            // paso a paso; al pasarse de la 6
   const p=S.players[pi]; let dir=1, bounced=false;
   for(let k=0;k<steps;k++){
     if(p.pos===LAST&&dir===1){dir=-1;bounced=true;}
-    const manual=S.manual&&!p.cpu;            // a mano: cada toque o arrastre avanza una casilla
+    const manual=S.manual&&!auto(p);          // a mano: cada toque o arrastre avanza una casilla
     if(manual){
       const nx=grid.children[p.pos+dir], [x,y]=cellXY(p.pos+dir); nx.classList.add('nx');
       say(p.name+' saca un '+steps+'. Mueve tu ficha: toca el tablero o arrástrala casilla a casilla.'+(k?' Llevas '+k+' de '+steps+'.':''));
@@ -697,7 +1095,7 @@ async function turn(pi,gen){
   }
   let first=true;
   for(;;){
-    say((first?'Le toca a '+p.name+'.':p.name+' vuelve a tirar.')+(p.cpu?'':' Arrastra el dado al tablero, o tócalo.'));
+    say((first?'Le toca a '+p.name+'.':p.name+' vuelve a tirar.')+(p.cpu?'':(auto(p)?' Juega desde otro dispositivo.':' Arrastra el dado al tablero, o tócalo.')));
     first=false;
     const d=await rollDie(p,gen); if(gen!==GEN) return false;
     say(p.name+' saca un '+d+'.');
@@ -705,7 +1103,7 @@ async function turn(pi,gen){
     const sq=p.pos, sp=SPEC[sq], pre=bounced?'Se pasa de la 63 y retrocede. ':'';
     setTurn(pi);
     if(sq===LAST) return true;
-    if(!sp||sp.t==='salida'){log(p.name+' saca un '+d+' y llega a la '+sq+', en '+zoneOf(sq).n+'.'+(bounced?' Se pasó y retrocedió.':''));return false;}
+    if(!sp||sp.t==='salida'){log(p.name+' saca un '+d+' y llega a la '+sq+', en '+zname(sq)+'.'+(bounced?' Se pasó y retrocedió.':''));return false;}
     if(sp.t==='oca'){
       const nx=OCAS[OCAS.indexOf(sq)+1]||LAST; SFX.honk();
       await ask(p,pre+'¡Oca! De oca a oca y tiro porque me toca.'); if(gen!==GEN) return false;
@@ -777,6 +1175,10 @@ function renderSetup(){
   document.querySelectorAll('#segN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===cfg.n));
   paintVs();
   document.querySelectorAll('#segM button').forEach(b=>b.classList.toggle('on',(b.dataset.m==='1')===!!cfg.manual));
+  $('#onl').hidden=!NET;
+  document.querySelectorAll('#segO button').forEach(b=>b.classList.toggle('on',(b.dataset.o==='1')===!!(NET&&cfg.online)));
+  $('#go').textContent=NET&&cfg.online?'Crear la sala':'Empezar el viaje';
+  document.querySelectorAll('#segH button').forEach(b=>b.classList.toggle('on',b.dataset.h===themeCfg()));
   const box=$('#prows'); box.innerHTML='';
   for(let k=0;k<cfg.n;k++){
     const row=document.createElement('div'); row.className='prow';
@@ -799,7 +1201,12 @@ function paintVs(){
 }
 document.querySelectorAll('#segV button').forEach(b=>b.onclick=()=>{const vs=b.dataset.v==='1';cfg.cpu=cfg.cpu.map((x,k)=>vs&&k>0);renderSetup();});
 document.querySelectorAll('#segM button').forEach(b=>b.onclick=()=>{cfg.manual=b.dataset.m==='1';renderSetup();});
+document.querySelectorAll('#segO button').forEach(b=>b.onclick=()=>{cfg.online=b.dataset.o==='1';renderSetup();});
+const themeCfg=()=>cfg.theme==='viaje'||cfg.theme==='navidad'?cfg.theme:defTheme();
+function setTheme(t){if(t!==TH){TH=t;buildBoard();}}
+document.querySelectorAll('#segH button').forEach(b=>b.onclick=()=>{cfg.theme=b.dataset.h;setTheme(cfg.theme);renderSetup();});
 function openSetup(){
+  if(NET&&NET.on()){NET.host()?NET.pause():NET.leave(true);}
   GEN++; tapRes=null; tapXY=null; armed=null; grab=null; die.classList.remove('armed','held','fly','land');
   $('#end').hidden=true; renderSetup(); $('#setup').hidden=false; dieHome(false);
 }
@@ -811,11 +1218,15 @@ $('#go').onclick=()=>{
     const cpu=!!cfg.cpu[k], def=cpu?'Máquina'+(nCpu>1?' '+(++ci):''):'Jugador '+(k+1);
     players.push({name:(cfg.names[k]||'').trim()||def,ani:ANIMALS[cfg.ani[k]],col:k,cpu,pos:0,skip:0,why:''});
   }
-  S={v:2,players,turn:0,manual:!!cfg.manual};
-  $('#setup').hidden=true; log('Toca cualquier casilla para saber qué es.'); face(1);
-  buildTokens(); paintMv(); run(++GEN);
+  S={v:2,players,turn:0,manual:!!cfg.manual,theme:themeCfg()};
+  if(NET&&cfg.online){setTheme(S.theme);$('#setup').hidden=true;NET.create(S);return;}
+  if(NET&&NET.on()) NET.leave(true);
+  startGame();
 };
-$('#again').onclick=openSetup;
+$('#again').onclick=()=>{
+  if(NET&&NET.on()&&!NET.host()){$('#end').hidden=true;NET.show();}      // en sala decide quien la creó
+  else openSetup();
+};
 let newArmed=0;
 $('#newBtn').onclick=()=>{
   const b=$('#newBtn');
@@ -833,15 +1244,23 @@ function paintMv(){
   mvBtn.setAttribute('aria-label',on?'Las fichas se mueven a mano. Cambiar a que avancen solas.':'Las fichas avanzan solas. Cambiar a moverlas a mano.');
 }
 mvBtn.onclick=()=>{
-  S.manual=!S.manual; cfg.manual=S.manual; saveCfg(); save(); paintMv();
+  S.manual=!S.manual; cfg.manual=S.manual; saveCfg(); paintMv();
   log(S.manual?'Ahora mueves tú la ficha, casilla a casilla.':'Ahora las fichas avanzan solas.');
 };
 
 // --- Arranque: retoma la partida guardada si la hay ---
 face(1);
+if(NET) NET.joinBox($('#salaJoin'));
 S=load();
-if(S){buildTokens();paintMv();log('Partida retomada.');run(++GEN);}
-else{S={v:2,players:[],turn:0,manual:!!cfg.manual};renderPlayers();paintMv();openSetup();}
+TH=(S&&ZN[S.theme])?S.theme:(ZN[cfg.theme]?cfg.theme:defTheme());
+buildBoard();
+const blank=()=>{S={v:2,players:[],turn:0,manual:!!cfg.manual};renderPlayers();paintMv();};
+if(NET&&NET.auto()) blank();                    // se ha abierto con el enlace de una sala: se entra directamente
+else if(S){
+  if(S.net&&!(NET&&NET.resume(S))) delete S.net; // la sala que creó este dispositivo se reabre con su partida
+  buildTokens();paintMv();log('Partida retomada.');run(++GEN);
+}
+else{blank();openSetup();}
 dieHome(false);
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{if(!grab&&!armed&&!die.classList.contains('fly')) dieHome(false);});
 })();
