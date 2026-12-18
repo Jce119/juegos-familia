@@ -478,15 +478,24 @@ else{S={v:1,players:[{name:'',tok:0,pos:0,coins:0},{name:'',tok:1,pos:0,coins:0}
 document.querySelectorAll('a.back').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();window.parent.postMessage('tdj-close','*');});});})();
 </script>
 <script>
-// Pantalla completa: el botón solo aparece donde el navegador lo permite (en iPhone no existe esta función).
+// Pantalla completa. Si el juego está abierto dentro de la portada se le pide a la portada, para que no se pierda
+// al volver a ella o cambiar de juego. El botón solo aparece donde el navegador lo permite (en iPhone no existe).
 (function(){
-  var d=document, el=d.documentElement, btns=d.querySelectorAll('.fs');
+  var d=document;
+  try{ if(location.hash==='#hub'&&window.parent!==window&&window.parent.document) d=window.parent.document; }catch(e){ d=document; }
+  var el=d.documentElement, btns=document.querySelectorAll('.fs');
   var req=el.requestFullscreen||el.webkitRequestFullscreen, exit=d.exitFullscreen||d.webkitExitFullscreen;
   var ok=req&&(d.fullscreenEnabled||d.webkitFullscreenEnabled);
   btns.forEach(function(b){
     if(!ok){b.hidden=true;return;}
     b.addEventListener('click',function(){
-      try{var on=d.fullscreenElement||d.webkitFullscreenElement, p=on?exit.call(d):req.call(el); if(p&&p.catch) p.catch(function(){});}catch(e){}
+      try{
+        var on=d.fullscreenElement||d.webkitFullscreenElement, p=on?exit.call(d):req.call(el);
+        if(p&&p.catch) p.catch(function(){});
+        // Donde se puede, Escape deja de salir con un toque (hay que mantenerlo pulsado): se sale con este botón.
+        var kb=(d.defaultView||window).navigator.keyboard;
+        if(kb&&kb.lock){ if(on){kb.unlock&&kb.unlock();} else{var q=kb.lock(['Escape']); if(q&&q.catch) q.catch(function(){});} }
+      }catch(e){}
     });
   });
 })();

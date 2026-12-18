@@ -177,6 +177,8 @@ details li{margin:3px 0}
     <p>Cada equipo sale de su casa, da la vuelta al tablero y vuelve a la meta. Gana quien meta antes todas sus fichas.</p>
     <div class="lbl">¿Cuántos jugáis?</div>
     <div class="seg" id="segN"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button></div>
+    <div class="lbl">¿Contra quién?</div>
+    <div class="seg" id="segV"><button data-v="0">Entre nosotros</button><button data-v="1">Contra la máquina</button></div>
     <div class="lbl">Equipos</div>
     <div id="prows"></div>
     <div class="lbl">Fichas por equipo</div>
@@ -240,10 +242,21 @@ const SFX=(()=>{
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+d+.03);
   }
   const seq=(fs,step,d,type,vol)=>fs.forEach((f,i)=>note(f,i*step,d,type,vol));
+  // Ruido filtrado: golpes secos, como un dado de verdad contra la mesa
+  let nb=null;
+  function noise(t0,d,freq,vol){
+    if(!on) return; const a=ctx(); if(!a) return;
+    if(!nb){nb=a.createBuffer(1,Math.floor(a.sampleRate*.3),a.sampleRate);const ch=nb.getChannelData(0);for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1;}
+    const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+t0;
+    src.buffer=nb; f.type='bandpass'; f.frequency.value=freq; f.Q.value=1.3;
+    g.gain.setValueAtTime(Math.max(.0002,vol),t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    src.connect(f); f.connect(g); g.connect(a.destination); src.start(t,Math.random()*.12,d+.03);
+  }
   return {unlock:ctx,
     step:i=>note(460+38*(i%7),0,.05,'triangle',.09),
-    dice:()=>{for(let i=0;i<8;i++) note(170+Math.random()*260,i*.08,.05,'square',.05);},
-    thud:()=>note(120,0,.12,'sine',.25),
+    clack:v=>{v=Math.max(.15,Math.min(1,v||1));noise(0,.045,2500+Math.random()*1000,.55*v);noise(0,.07,850+Math.random()*350,.4*v);note(140+Math.random()*50,0,.06,'sine',.2*v);},
+    shake:()=>{for(let i=0;i<5;i++) noise(i*.055+Math.random()*.02,.03,3000+Math.random()*1300,.24);},
+    thud:()=>{noise(0,.1,480,.55);note(105,0,.15,'sine',.32);},
     out:()=>seq([440,587,740],.07,.14),
     eat:()=>seq([740,494,330],.09,.16,'square',.08),
     meta:()=>seq([659,784,988,1319],.09,.2),
@@ -452,7 +465,7 @@ function setTurn(pi){
   const P=S.players[pi], t=$('#turn'), st=document.documentElement.style;
   st.setProperty('--pc',COL[P.arm]); st.setProperty('--pd',DARK[P.arm]);
   t.textContent=ANI[P.arm]+' '+P.name;
-  const sm=document.createElement('small'); sm.textContent='de '+PLACE[P.arm]+(P.cpu?' · automático':''); t.appendChild(sm);
+  const sm=document.createElement('small'); sm.textContent='de '+PLACE[P.arm]+(P.cpu?' · máquina':''); t.appendChild(sm);
 }
 const log=txt=>{$('#log').textContent=txt;};
 const say=txt=>{$('#msg').textContent=txt;$('#acts').innerHTML='';};
@@ -510,13 +523,16 @@ async function throwDie(vx,vy,gen){
     if(sp<5||(vx*ux+vy*uy)/sp<.35){vx=ux*k;vy=uy*k;} else{vx=(vx/sp+ux)/2*k;vy=(vy/sp+uy)/2*k;}
   }
   let spin=(Math.random()<.5?-1:1)*(16+Math.random()*12);
-  die.classList.remove('glide','armed','held'); die.classList.add('fly'); SFX.dice();
+  die.classList.remove('glide','armed','held'); die.classList.add('fly'); SFX.shake();
   for(let i=0;i<90;i++){
     x+=vx; y+=vy;
     if(inside){
-      if(x<x0){x=x0;vx=-vx*.7;} if(x>x1){x=x1;vx=-vx*.7;}
-      if(y<y0){y=y0;vy=-vy*.7;} if(y>y1){y=y1;vy=-vy*.7;}
-    }else if(x>x0&&x<x1&&y>y0&&y<y1) inside=true;
+      let hit=false;
+      if(x<x0){x=x0;vx=-vx*.7;hit=true;} if(x>x1){x=x1;vx=-vx*.7;hit=true;}
+      if(y<y0){y=y0;vy=-vy*.7;hit=true;} if(y>y1){y=y1;vy=-vy*.7;hit=true;}
+      if(hit) SFX.clack(Math.hypot(vx,vy)/16);                    // rebote en el borde
+      else if(i%6===3&&Math.hypot(vx,vy)>3) SFX.clack(.32);        // va dando tumbos
+    }else if(x>x0&&x<x1&&y>y0&&y<y1){inside=true;SFX.clack(.8);}   // primer golpe contra el tablero
     else if(i>30){vx=(tx-x)/8;vy=(ty-y)/8;}
     vx*=.93; vy*=.93; a+=spin; spin*=.955;
     if(i%4===0) face(1+Math.floor(Math.random()*6));
@@ -526,7 +542,7 @@ async function throwDie(vx,vy,gen){
   }
   const n=1+Math.floor(Math.random()*6); face(n);
   setDie(x,y,Math.round(a/90)*90+(Math.random()*14-7));
-  die.classList.remove('fly'); die.classList.add('land'); SFX.thud();
+  die.classList.remove('fly'); die.classList.add('land'); SFX.clack(.9); SFX.thud();
   await sleep(750); die.classList.remove('land'); if(gen!==GEN) return 0;
   dieHome(true); await sleep(400); die.classList.remove('glide');
   return n;
@@ -541,7 +557,7 @@ die.addEventListener('pointerdown',e=>{
   if(!armed) return; e.preventDefault(); SFX.unlock();
   try{die.setPointerCapture(e.pointerId);}catch(_){}
   grab={id:e.pointerId,sx:e.clientX,sy:e.clientY,pts:[[e.clientX,e.clientY,performance.now()]],moved:false};
-  die.classList.remove('armed','glide'); die.classList.add('held');
+  die.classList.remove('armed','glide'); die.classList.add('held'); SFX.shake();
 });
 die.addEventListener('pointermove',e=>{
   if(!grab||e.pointerId!==grab.id) return;
@@ -731,6 +747,7 @@ try{const c=JSON.parse(localStorage.getItem(KEY+'-cfg')); if(c&&c.names&&c.names
 const saveCfg=()=>{try{localStorage.setItem(KEY+'-cfg',JSON.stringify(cfg));}catch(e){}};
 function renderSetup(){
   document.querySelectorAll('#segN button').forEach(b=>b.classList.toggle('on',+b.dataset.n===cfg.n));
+  paintVs();
   document.querySelectorAll('#segT button').forEach(b=>b.classList.toggle('on',+b.dataset.t===cfg.t));
   document.querySelectorAll('#segX button').forEach(b=>b.classList.toggle('on',+b.dataset.x===(cfg.exit===6?6:5)));
   document.querySelectorAll('#segS button').forEach(b=>b.classList.toggle('on',(b.dataset.s==='1')===!!cfg.start1));
@@ -742,12 +759,18 @@ function renderSetup(){
     inp.setAttribute('aria-label','Nombre del equipo de '+TEAM[arm].toLowerCase());
     inp.oninput=()=>{cfg.names[k]=inp.value;};
     const tg=document.createElement('button'); tg.type='button';
-    const paint=()=>{tg.textContent=cfg.cpu[k]?'Automático':'Persona';tg.className='mode'+(cfg.cpu[k]?' cpu':'');};
-    tg.onclick=()=>{cfg.cpu[k]=!cfg.cpu[k];paint();}; paint();
+    const paint=()=>{tg.textContent=cfg.cpu[k]?'Máquina':'Persona';tg.className='mode'+(cfg.cpu[k]?' cpu':'');};
+    tg.onclick=()=>{cfg.cpu[k]=!cfg.cpu[k];paint();paintVs();}; paint();
     row.appendChild(chip(arm)); row.appendChild(inp); row.appendChild(tg); box.appendChild(row);
   });
 }
 document.querySelectorAll('#segN button').forEach(b=>b.onclick=()=>{cfg.n=+b.dataset.n;renderSetup();});
+// «Contra la máquina»: tú eres el primero y el resto los lleva la máquina. Se puede afinar jugador a jugador.
+function paintVs(){
+  const c=cfg.cpu.slice(0,cfg.n), none=c.every(x=>!x), vs=!c[0]&&c.slice(1).every(x=>x);
+  document.querySelectorAll('#segV button').forEach(b=>b.classList.toggle('on',b.dataset.v==='1'?vs:none));
+}
+document.querySelectorAll('#segV button').forEach(b=>b.onclick=()=>{const vs=b.dataset.v==='1';cfg.cpu=cfg.cpu.map((x,k)=>vs&&k>0);renderSetup();});
 document.querySelectorAll('#segT button').forEach(b=>b.onclick=()=>{cfg.t=+b.dataset.t;renderSetup();});
 document.querySelectorAll('#segX button').forEach(b=>b.onclick=()=>{cfg.exit=+b.dataset.x;renderSetup();});
 document.querySelectorAll('#segS button').forEach(b=>b.onclick=()=>{cfg.start1=b.dataset.s==='1';renderSetup();});
@@ -807,15 +830,24 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{if(!grab
 document.querySelectorAll('a.back').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();window.parent.postMessage('tdj-close','*');});});})();
 </script>
 <script>
-// Pantalla completa: el botón solo aparece donde el navegador lo permite (en iPhone no existe esta función).
+// Pantalla completa. Si el juego está abierto dentro de la portada se le pide a la portada, para que no se pierda
+// al volver a ella o cambiar de juego. El botón solo aparece donde el navegador lo permite (en iPhone no existe).
 (function(){
-  var d=document, el=d.documentElement, btns=d.querySelectorAll('.fs');
+  var d=document;
+  try{ if(location.hash==='#hub'&&window.parent!==window&&window.parent.document) d=window.parent.document; }catch(e){ d=document; }
+  var el=d.documentElement, btns=document.querySelectorAll('.fs');
   var req=el.requestFullscreen||el.webkitRequestFullscreen, exit=d.exitFullscreen||d.webkitExitFullscreen;
   var ok=req&&(d.fullscreenEnabled||d.webkitFullscreenEnabled);
   btns.forEach(function(b){
     if(!ok){b.hidden=true;return;}
     b.addEventListener('click',function(){
-      try{var on=d.fullscreenElement||d.webkitFullscreenElement, p=on?exit.call(d):req.call(el); if(p&&p.catch) p.catch(function(){});}catch(e){}
+      try{
+        var on=d.fullscreenElement||d.webkitFullscreenElement, p=on?exit.call(d):req.call(el);
+        if(p&&p.catch) p.catch(function(){});
+        // Donde se puede, Escape deja de salir con un toque (hay que mantenerlo pulsado): se sale con este botón.
+        var kb=(d.defaultView||window).navigator.keyboard;
+        if(kb&&kb.lock){ if(on){kb.unlock&&kb.unlock();} else{var q=kb.lock(['Escape']); if(q&&q.catch) q.catch(function(){});} }
+      }catch(e){}
     });
   });
 })();
